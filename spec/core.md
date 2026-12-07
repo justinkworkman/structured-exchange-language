@@ -23,3 +23,16 @@ Example:
 ]}
 ```
 The serializer emits ordinary objects and arrays, or tables for nonempty homogeneous arrays of records with identical ordered keys. No comments, references, schema declarations or operations in this draft.
+
+## Experimental 0.2 extension: bare string values
+
+This opt-in profile extends the value production with bare-string. It does not change the default 0.1 grammar.
+
+```ebnf
+experimental-value = value | bare-string ;
+bare-string = identifier - reserved ;
+reserved = "true" | "false" | "null" | "NaN" | "Infinity" ;
+```
+In this profile every recursive occurrence of value (including the root, members, array elements and table cells) accepts the extension. Scan the maximal ASCII identifier before classifying it. Exact true, false and null remain typed literals; NaN and Infinity are rejected. Other identifiers are strings, including trueValue and nullx. Case is significant. Numeric-looking strings, empty strings, whitespace, punctuation and non-ASCII characters require JSON quotes. No implicit coercion, escape syntax or execution semantics are added. Keys are unchanged. Adjacent values still require the existing structural separators.
+
+Reference API: parse(text, true), stringify(value, tables, compact, true), toJSON(text, true). Defaults remain strict 0.1; fromJSON retains quoted output. Experimental output requires an explicitly enabled reader. Adoption and API shape remain subject to benchmark review.
