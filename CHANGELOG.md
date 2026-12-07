@@ -8,7 +8,10 @@
 - Pinned v0.1 same-run benchmarks and identifier-rich fixtures.
 - Preserve quoted strings and spaced tables; reject previously accepted excessive table depth.
 - No experimental public flags; short headers and adaptive serialization excluded.
-- Package remains private until distribution readiness.
+- Apache-2.0 licensing, ESM package exports, TypeScript declarations and isolated consumer tests (PR 5).
+- Official npm package: @sxl-lang/core; initial publication reported by owner.
+- Manual OIDC publishing workflow; registry execution not yet verified.
+- Windows smoke-test fix and Node 22/24 Windows CI (PR 6; test-only follow-up after initial publication).
 
 ## 0.1 draft — baseline, 2026-12-07
 
@@ -16,4 +19,4 @@
 - [PR 2](https://github.com/justinkworkman/structured-exchange-language/pull/2): comparative benchmark harness, 20 synthetic and three repository configuration fixtures, YAML and TOON adapters, two actual tokenizers, gzip, timing, fidelity, locked dependencies and report artifacts.
 - Documentation baseline: clarify implemented versus proposed capabilities and preserve measured limitations.
 
-No stable release or new syntax is implied by this changelog.
+The 0.2.0 release is early-stage; future semantic and intent capabilities are not implemented.
