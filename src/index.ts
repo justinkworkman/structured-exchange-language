@@ -6,25 +6,45 @@ class Parser {
   private i = 0;
   constructor(private readonly s: string, private readonly bareStrings = false) {}
   private fail(message: string): never { throw new SyntaxError(message + " at offset " + this.i); }
-  private ws(): string { const m = /^[ \t\r\n]*/.exec(this.s.slice(this.i))![0]; this.i += m.length; return m; }
+  private ws(): boolean {
+    let newline = false;
+    while (this.i < this.s.length) {
+      const c = this.s.charCodeAt(this.i);
+      if (c !== 32 && c !== 9 && c !== 13 && c !== 10) break;
+      if (c === 10) newline = true;
+      this.i++;
+    }
+    return newline;
+  }
+  private match(re: RegExp): string | undefined {
+    re.lastIndex = this.i;
+    const m = re.exec(this.s);
+    if (!m) return undefined;
+    this.i = re.lastIndex;
+    return m[0];
+  }
+  private readonly quoted = /"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
+  private readonly word = /[A-Za-z_][A-Za-z0-9_]*/y;
+  private readonly number = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
   private take(t: string): boolean { this.ws(); if (!this.s.startsWith(t,this.i)) return false; this.i += t.length; return true; }
   private need(t: string): void { if (!this.take(t)) this.fail("Expected " + t); }
   private string(): string {
     this.ws();
-    const m = /^"(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/.exec(this.s.slice(this.i));
-    if (!m) this.fail("Invalid string");
-    this.i += m[0].length; return JSON.parse(m[0]);
+    const m = this.match(this.quoted);
+    if (m === undefined) this.fail("Invalid string");
+    return m.includes("\\") ? JSON.parse(m) : m.slice(1,-1);
   }
   private key(): string {
     this.ws(); if (this.s[this.i] === '"') return this.string();
-    const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(this.s.slice(this.i));
-    if (!m) this.fail("Expected key"); this.i += m[0].length; return m[0];
+    const m = this.match(this.word);
+    if (m === undefined) this.fail("Expected key");
+    return m;
   }
   private value(depth: number): Value {
     if (depth > 128) this.fail("Nesting limit");
     this.ws();
     if (this.s[this.i] === '"') return this.string();
-    if (this.take("{")) {
+    if (this.s[this.i] === "{") { this.i++;
       const pairs: [string, Value][] = []; const seen = new Set<string>();
       if (!this.take("}")) {
         do { const k = this.key(); if (seen.has(k)) this.fail("Duplicate key"); seen.add(k); this.need(":"); pairs.push([k,this.value(depth+1)]); } while (this.take(","));
@@ -32,12 +52,12 @@ class Parser {
       }
       return Object.fromEntries(pairs);
     }
-    if (this.take("[")) {
+    if (this.s[this.i] === "[") { this.i++;
       const a: Value[] = [];
       if (!this.take("]")) { do { a.push(this.value(depth+1)); } while (this.take(",")); this.need("]"); }
       return a;
     }
-    if (this.take("@table")) {
+    if (this.s.startsWith("@table",this.i)) { this.i += 6;
       this.need("("); const keys = [this.key()];
       while (this.take(",")) keys.push(this.key());
       if (new Set(keys).size !== keys.length) this.fail("Duplicate column");
@@ -49,25 +69,21 @@ class Parser {
         rows.push(Object.fromEntries(keys.map((k,j)=>[k,cells[j]])));
         const space = this.ws();
         if (this.take("]")) return rows;
-        if (!space.includes("\n")) this.fail("Expected newline between rows");
+        if (!space) this.fail("Expected newline between rows");
       }
     }
-    if (this.bareStrings) {
-      const word = /^[A-Za-z_][A-Za-z0-9_]*/.exec(this.s.slice(this.i));
-      if (word) {
-        const token = word[0];
-        this.i += token.length;
-        if (token === "true") return true;
-        if (token === "false") return false;
-        if (token === "null") return null;
-        if (!bare(token)) this.fail("Reserved bare string");
-        return token;
-      }
+    const token = this.match(this.word);
+    if (token !== undefined) {
+      if (token === "true") return true;
+      if (token === "false") return false;
+      if (token === "null") return null;
+      if (!this.bareStrings || reserved.has(token)) this.fail("Expected value");
+      return token;
     }
-    const m = /^(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/.exec(this.s.slice(this.i));
-    if (!m) this.fail("Expected value");
-    this.i += m[0].length; const v: Value = JSON.parse(m[0]);
-    if (typeof v === "number" && !Number.isFinite(v)) this.fail("Nonfinite number");
+    const m = this.match(this.number);
+    if (m === undefined) this.fail("Expected value");
+    const v = Number(m);
+    if (!Number.isFinite(v)) this.fail("Nonfinite number");
     return v;
   }
   parse(): Value { const v = this.value(0); this.ws(); if (this.i !== this.s.length) this.fail("Unexpected input"); return v; }
