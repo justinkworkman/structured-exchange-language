@@ -1,8 +1,10 @@
 export type Value = null | boolean | number | string | Value[] | { [key: string]: Value };
 const ident = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const reserved = new Set(["true","false","null","NaN","Infinity"]);
+const bare = (s: string): boolean => ident.test(s) && !reserved.has(s);
 class Parser {
   private i = 0;
-  constructor(private readonly s: string) {}
+  constructor(private readonly s: string, private readonly bareStrings = false) {}
   private fail(message: string): never { throw new SyntaxError(message + " at offset " + this.i); }
   private ws(): string { const m = /^[ \t\r\n]*/.exec(this.s.slice(this.i))![0]; this.i += m.length; return m; }
   private take(t: string): boolean { this.ws(); if (!this.s.startsWith(t,this.i)) return false; this.i += t.length; return true; }
@@ -50,6 +52,18 @@ class Parser {
         if (!space.includes("\n")) this.fail("Expected newline between rows");
       }
     }
+    if (this.bareStrings) {
+      const word = /^[A-Za-z_][A-Za-z0-9_]*/.exec(this.s.slice(this.i));
+      if (word) {
+        const token = word[0];
+        this.i += token.length;
+        if (token === "true") return true;
+        if (token === "false") return false;
+        if (token === "null") return null;
+        if (!bare(token)) this.fail("Reserved bare string");
+        return token;
+      }
+    }
     const m = /^(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/.exec(this.s.slice(this.i));
     if (!m) this.fail("Expected value");
     this.i += m[0].length; const v: Value = JSON.parse(m[0]);
@@ -58,14 +72,15 @@ class Parser {
   }
   parse(): Value { const v = this.value(0); this.ws(); if (this.i !== this.s.length) this.fail("Unexpected input"); return v; }
 }
-export function parse(s: string): Value { return new Parser(s).parse(); }
+export function parse(s: string, bareStrings = false): Value { return new Parser(s, bareStrings).parse(); }
 const key = (k: string) => ident.test(k) ? k : JSON.stringify(k);
 function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
-export function stringify(v: Value, tables = true, compact = false): string {
+export function stringify(v: Value, tables = true, compact = false, bareStrings = false): string {
   const active = new Set<object>();
   function emit(x: Value, depth: number): string {
     if (depth > 128) throw new RangeError("Nesting limit");
-    if (x === null || typeof x === "boolean" || typeof x === "string") return JSON.stringify(x);
+    if (typeof x === "string") return bareStrings && bare(x) ? x : JSON.stringify(x);
+    if (x === null || typeof x === "boolean") return JSON.stringify(x);
     if (typeof x === "number") { if (!Number.isFinite(x)) throw new TypeError("Nonfinite number"); return Object.is(x,-0) ? "-0" : String(x); }
     if (typeof x !== "object") throw new TypeError("Unsupported value");
     if (active.has(x)) throw new TypeError("Cycle"); active.add(x);
@@ -87,4 +102,4 @@ export function stringify(v: Value, tables = true, compact = false): string {
   return emit(v,0);
 }
 export function fromJSON(json: string): string { return stringify(JSON.parse(json)); }
-export function toJSON(sxl: string): string { return JSON.stringify(parse(sxl)); }
+export function toJSON(sxl: string, bareStrings = false): string { return JSON.stringify(parse(sxl, bareStrings)); }
