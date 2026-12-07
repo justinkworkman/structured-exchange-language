@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Deterministic synthetic fixtures; no external data or random state.
 export const datasets = Object.fromEntries([1,10,100,1000].flatMap(n=>[
  [`records-${n}`,Array.from({length:n},(_,id)=>({id,name:"Customer "+id,active:id%3!==0,balance:id*1.25}))],
@@ -6,3 +7,8 @@ export const datasets = Object.fromEntries([1,10,100,1000].flatMap(n=>[
  [`mixed-${n}`,Array.from({length:n},(_,id)=>[null,true,id,"雪 | \"quoted\"\n", {id}][id%5])],
  [`text-${n}`,Array.from({length:n},(_,id)=>({id,body:"The quick brown fox jumps over the lazy dog. ".repeat(8)+id}))]
 ]));
+
+// Actual repository configuration, not synthetic data. Versioned by checkout commit.
+for (const file of ["package.json","package-lock.json","tsconfig.json"]) {
+ datasets["real-"+file]=JSON.parse(readFileSync(new URL("../"+file,import.meta.url),"utf8"));
+}
