@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test test/core.test.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
     "benchmark": "npm run build && node benchmarks/size.mjs"
   },
   "devDependencies": {
