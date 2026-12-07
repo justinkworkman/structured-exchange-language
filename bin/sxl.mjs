@@ -60,7 +60,7 @@ function main(args) {
   const source = file === undefined || file === "-" ? "<stdin>" : file;
   let input;
   try {
-    input = new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(readFileSync(source === "<stdin>" ? 0 : file));
+    input = new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(readFileSync(file === undefined || file === "-" ? 0 : file));
     if (input.startsWith("\uFEFF")) input = input.slice(1);
     const value = command === "from-json" ? JSON.parse(input) : parse(input);
     if (command === "validate") return 0;
