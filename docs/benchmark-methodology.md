@@ -31,3 +31,6 @@ TOON wins uniform records; JSON parses faster on all five. SXL gzip savings vers
 | tsconfig.json | 40 | 37 | 46 | 47 |
 
 The lockfile is a counterexample to universal token savings: SXL uses two more cl100k_base tokens despite fewer raw bytes (1667 versus 1778). On o200k_base it uses 716 versus 717. Configuration fixtures are revision-dependent; retain the source commit when comparing future runs.
+
+## PR4 experiment
+The sxl-compact-delimiters comparison uses stringify(value, true, true) to omit spaces around table separators. This opt-in experiment preserves the default output and uses existing grammar. Compare both tokenizers, bytes, gzip, timing and fidelity against the sxl row before deciding whether to adopt it. No measured improvement is asserted yet.
