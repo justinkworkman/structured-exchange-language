@@ -1,7 +1,6 @@
 {
-  "name": "sxl-reference",
+  "name": "@sxl-lang/core",
   "version": "0.2.0",
-  "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc",
