@@ -75,7 +75,7 @@ export function stringify(v: Value, tables = true, compact = false): string {
         if (tables && record(first)) {
           const keys = Object.keys(first);
           if (keys.length && Array.from(x).every(r=>record(r)&&JSON.stringify(Object.keys(r))===JSON.stringify(keys))) {
-            return "@table("+keys.map(key).join(",") + ")[\n"+x.map(r=>{ if (active.has(r)) throw new TypeError("Cycle"); active.add(r); try { return keys.map(k=>emit((r as {[key:string]:Value})[k],depth+2)).join(compact ? "|" : " | "); } finally { active.delete(r); } }).join("\n")+"\n]";
+            return "@table("+keys.map(key).join(",") + ")[\n"+x.map(r=>{ if (!record(r)) throw new TypeError("Unsupported table row"); if (active.has(r)) throw new TypeError("Cycle"); active.add(r); try { return keys.map(k=>emit(r[k],depth+2)).join(compact ? "|" : " | "); } finally { active.delete(r); } }).join("\n")+"\n]";
           }
         }
         return "["+Array.from(x,y=>emit(y,depth+1)).join(",")+"]";
