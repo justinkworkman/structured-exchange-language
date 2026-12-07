@@ -6,9 +6,13 @@
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.mjs",
-    "benchmark": "npm run build && node benchmarks/size.mjs"
+    "benchmark": "npm run build && node benchmarks/size.mjs",
+    "benchmark:extended": "npm run build && node benchmarks/compare.mjs --extended"
   },
   "devDependencies": {
-    "typescript": "^5.8.3"
+    "@toon-format/toon": "2.1.0",
+    "js-tiktoken": "1.0.21",
+    "typescript": "^5.8.3",
+    "yaml": "2.8.1"
   }
 }

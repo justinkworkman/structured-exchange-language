@@ -1,0 +1,21 @@
+# Comparative benchmarks
+
+Run npm ci, npm test, and npm run benchmark:extended. For the core comparison only, run npm run build and node benchmarks/compare.mjs.
+
+Twenty deterministic synthetic fixtures cover five shapes at four sizes. Three additional fixtures read actual repository package.json, package-lock.json and tsconfig.json at the checkout revision. These are real configuration data, not a representative sample of external applications. JSON is minified. SXL is measured with and without tables and with adaptive raw-byte selection (both serializations included in timing). UTF-8 bytes and gzip level 9 are separate. Timing is median of five batches of twenty operations after five warmups, in milliseconds per operation. Fidelity is deep strict equality. Failures are retained and cause nonzero exit.
+
+Extended mode uses locked YAML 2.8.1, TOON 2.1.0 and js-tiktoken 1.0.21 with cl100k_base and o200k_base. CI uses npm ci and uploads JSON reports. Token counts exclude prompt instructions and message framing. No model comprehension, generation accuracy or memory claims are made. Adaptive byte selection does not optimize tokens or gzip.
+
+## Historical baseline: run 6
+
+Source: https://github.com/justinkworkman/structured-exchange-language/actions/runs/47877474950 (commit f23a4e1bafe360bf1da6b9c5852fc21f0e15df09). All 120 extended comparisons passed fidelity. Node 24, 1000-item synthetic fixtures; cl100k_base tokens:
+
+| Dataset | JSON | SXL | TOON | YAML |
+|---|---:|---:|---:|---:|
+| Uniform | 19702 | 14711 | 12711 | 25700 |
+| Nested | 27002 | 21008 | 39003 | 40000 |
+| Sparse | 11502 | 10501 | 16003 | 16500 |
+| Mixed | 3601 | 3401 | 6203 | 5200 |
+| Text | 89003 | 86007 | 87007 | 100000 |
+
+TOON wins uniform records; JSON parses faster on all five. SXL gzip savings versus JSON range from about 1.6% to 7.8% for these fixtures. Results are historical, not a claim about the new configuration fixtures. The generated dependency lock from run 6 was used to pin the extended suite. Fresh CI must verify the updated checkout.
