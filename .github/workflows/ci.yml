@@ -36,7 +36,6 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npm install --save-dev --save-exact yaml@2.8.1 @toon-format/toon@2.1.0 js-tiktoken@1.0.21
       - run: npm run build
       - run: node benchmarks/compare.mjs
         env:
@@ -44,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: extended-benchmark-and-lock
+          name: extended-benchmark
           path: |
             benchmark-report.json
             package.json
