@@ -7,7 +7,9 @@ import {readFileSync} from "node:fs";
 const root=process.cwd();
 const manifest=JSON.parse(readFileSync("package.json","utf8"));
 const temp=mkdtempSync(join(tmpdir(),"sxl-package-"));
-const npm=(args,cwd=root)=>execFileSync("npm",args,{cwd,encoding:"utf8"});
+const npmCli=process.env.npm_execpath;
+assert.ok(npmCli,"Run this test with npm run test:package");
+const npm=(args,cwd=root)=>execFileSync(process.execPath,[npmCli,...args],{cwd,encoding:"utf8"});
 try {
  const [pack]=JSON.parse(npm(["pack","--json","--pack-destination",temp]));
  const paths=pack.files.map(f=>f.path);
