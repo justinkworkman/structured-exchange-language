@@ -14,7 +14,10 @@
     "@toon-format/toon": "2.1.0",
     "js-tiktoken": "1.0.21",
     "typescript": "^5.8.3",
-    "yaml": "2.8.1"
+    "yaml": "2.8.1",
+    "@msgpack/msgpack": "3.1.2",
+    "cbor-x": "1.6.0",
+    "@iarna/toml": "2.2.5"
   },
   "description": "SXL Structured Exchange Language reference parser and serializer",
   "license": "Apache-2.0",

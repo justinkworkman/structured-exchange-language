@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Extend comparative benchmarks with MessagePack, CBOR and TOML, explicit Base64 token counts and unsupported-case reporting.
+
 - Add a versioned, language-independent core 0.2 conformance corpus and reference CI adapter.
 
 - Add packed native ESM browser smoke tests in Chromium, Firefox and WebKit.
