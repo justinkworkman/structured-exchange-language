@@ -70,4 +70,49 @@ Historical experiment results above refer to their linked commits. The final sui
 Tokens use cl100k_base. On these fixtures v0.2 reduces parse time by 47–66% versus pinned v0.1 and parses faster than TOON, but native JSON remains faster. Agent token savings versus JSON, TOON and v0.1 are 42.8%, 11.1% and 36.0% respectively. Agent gzip bytes: JSON 3046, TOON 2893, v0.2 2885. These synthetic results do not establish universal superiority or LLM accuracy. CI runs 30 and 32 subsequently passed package consumer checks and Windows coverage respectively; the table above remains tied to run 26.
 
 ## Expanded comparison (PR 12)
-MessagePack (@msgpack/msgpack 3.1.2), CBOR (cbor-x 1.6.0, records and structured clone disabled) and TOML (@iarna/toml 2.2.5) are development-only adapters. Binary bytes and gzip measure native bytes; token counts measure padded standard Base64 without a prefix, not native binary or model comprehension. tokenTextBytes records the actual tokenized representation size. Encoding and decoding timing excludes Base64 and gzip. TOML root arrays/scalars and null-containing documents are explicitly unsupported; no conversion or omission is allowed. Unsupported rows remain in reports and are excluded from fidelity failure gating; unexpected errors and lossy round trips fail CI. Existing datasets and timing protocol remain unchanged. Results are pending CI. No memory or model accuracy measurements are included.
+MessagePack (@msgpack/msgpack 3.1.2), CBOR (cbor-x 1.6.0, records and structured clone disabled) and TOML (@iarna/toml 2.2.5) are development-only adapters. Binary bytes and gzip measure native bytes; token counts measure padded standard Base64 without a prefix, not native binary or model comprehension. tokenTextBytes records the actual tokenized representation size. Encoding and decoding timing excludes Base64 and gzip. TOML root arrays/scalars and null-containing documents are explicitly unsupported; no conversion or omission is allowed. Unsupported rows remain in reports and are excluded from fidelity failure gating; unexpected errors and lossy round trips fail CI. Existing datasets and timing protocol remain unchanged. Results verified in run 46. No memory or model accuracy measurements are included.
+
+### Verified expanded results (run 46)
+
+[CI run 46](https://github.com/justinkworkman/structured-exchange-language/actions/runs/47938968415), commit 004f0877d6578917a83958e7c3546b734bb85c1a. All six jobs passed. 270 cases: 246 supported fidelity passes, 24 unsupported TOML root arrays. The three repository configuration fixtures support TOML. Full results are in the extended-benchmark artifact.
+
+| Dataset | Format | Native bytes | Gzip bytes | cl100k | o200k | Encode ms | Decode ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| records-1000 | json | 63227 | 8226 | 19702 | 19702 | 0.2133 | 0.2914 |
+| records-1000 | sxl-v02 | 30259 | 7715 | 11711 | 11711 | 1.1737 | 0.9763 |
+| records-1000 | messagepack | 47931 | 8299 | 44401 | 41117 | 0.3417 | 0.3357 |
+| records-1000 | cbor | 50056 | 8242 | 48874 | 44501 | 0.3256 | 0.3760 |
+| records-1000 | yaml | 63226 | 8270 | 25700 | 25700 | 16.3834 | 50.5193 |
+| records-1000 | toon | 30257 | 7587 | 12711 | 12711 | 1.1259 | 2.2635 |
+| sparse-1000 | json | 33891 | 2670 | 11502 | 11502 | 0.1246 | 0.2698 |
+| sparse-1000 | sxl-v02 | 25891 | 2578 | 10001 | 10001 | 0.9739 | 1.0711 |
+| sparse-1000 | messagepack | 21119 | 2527 | 19111 | 18702 | 0.2047 | 0.2355 |
+| sparse-1000 | cbor | 23223 | 2504 | 22088 | 21008 | 0.2109 | 0.2564 |
+| sparse-1000 | yaml | 36390 | 2630 | 16500 | 16500 | 13.2908 | 38.9836 |
+| sparse-1000 | toon | 36897 | 2638 | 16003 | 16003 | 2.1447 | 3.4976 |
+| nested-1000 | json | 87891 | 2907 | 27002 | 28002 | 0.3030 | 0.6655 |
+| nested-1000 | sxl-v02 | 57910 | 2674 | 21008 | 21008 | 2.3944 | 2.4223 |
+| nested-1000 | messagepack | 56619 | 2583 | 51566 | 48317 | 0.5330 | 0.5744 |
+| nested-1000 | cbor | 63723 | 2589 | 59568 | 55967 | 0.5504 | 0.6746 |
+| nested-1000 | yaml | 112890 | 2916 | 40000 | 40000 | 33.7539 | 101.1601 |
+| nested-1000 | toon | 113897 | 2935 | 39003 | 39003 | 5.8635 | 9.8811 |
+| mixed-1000 | json | 9157 | 994 | 3601 | 3401 | 0.0397 | 0.0505 |
+| mixed-1000 | sxl-v02 | 8757 | 978 | 3401 | 3201 | 0.2788 | 0.2832 |
+| mixed-1000 | messagepack | 5450 | 968 | 4998 | 4580 | 0.0445 | 0.0433 |
+| mixed-1000 | cbor | 5892 | 988 | 6083 | 5416 | 0.0358 | 0.0445 |
+| mixed-1000 | yaml | 10156 | 1013 | 5200 | 5000 | 1.7734 | 8.4300 |
+| mixed-1000 | toon | 12563 | 1059 | 6203 | 6003 | 0.4917 | 1.0169 |
+| text-1000 | json | 383781 | 6206 | 89003 | 89003 | 0.4746 | 0.2864 |
+| text-1000 | sxl-v02 | 369798 | 6098 | 85007 | 85008 | 1.2774 | 1.1437 |
+| text-1000 | messagepack | 377509 | 6478 | 327026 | 321917 | 1.4371 | 0.3741 |
+| text-1000 | cbor | 379613 | 6460 | 346888 | 329587 | 0.3181 | 0.2956 |
+| text-1000 | yaml | 397780 | 6127 | 100000 | 100000 | 13.3049 | 36.7982 |
+| text-1000 | toon | 369796 | 6095 | 87007 | 87008 | 1.1027 | 6.4603 |
+| agent-1000 | json | 114891 | 3046 | 28003 | 28003 | 0.3033 | 0.4839 |
+| agent-1000 | sxl-v02 | 46946 | 2885 | 16016 | 16016 | 1.0485 | 1.3432 |
+| agent-1000 | messagepack | 96619 | 3186 | 90798 | 86342 | 0.6189 | 0.7505 |
+| agent-1000 | cbor | 98723 | 3296 | 95052 | 90138 | 0.5871 | 0.6201 |
+| agent-1000 | yaml | 110890 | 2934 | 36001 | 36001 | 26.8008 | 76.6331 |
+| agent-1000 | toon | 48944 | 2893 | 18016 | 17682 | 1.5079 | 3.2455 |
+
+Binary token counts use Base64. SXL is smaller than both binary formats on uniform, text and agent fixtures; MessagePack is smaller on sparse, nested and mixed. On agent data SXL saves 42.8% of JSON tokens but decodes slower than JSON, MessagePack and CBOR. Gzip narrows size differences. CBOR uses the selected cbor-x configuration, not every possible CBOR encoding; native acceleration may affect timing. TOML coverage is limited by root shape. These results do not establish model comprehension, universal superiority or memory efficiency.
