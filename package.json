@@ -1,18 +1,57 @@
 {
-  "name": "sxl-reference",
+  "name": "@sxl-lang/core",
   "version": "0.2.0",
-  "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.mjs",
     "benchmark": "npm run build && node benchmarks/size.mjs",
-    "benchmark:extended": "npm run build && node benchmarks/compare.mjs --extended"
+    "benchmark:extended": "npm run build && node benchmarks/compare.mjs --extended",
+    "prepack": "npm run build",
+    "test:package": "node test/package-smoke.mjs"
   },
   "devDependencies": {
     "@toon-format/toon": "2.1.0",
     "js-tiktoken": "1.0.21",
     "typescript": "^5.8.3",
     "yaml": "2.8.1"
+  },
+  "description": "SXL Structured Exchange Language reference parser and serializer",
+  "license": "Apache-2.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/index.js",
+    "dist/index.d.ts",
+    "spec/core.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justinkworkman/structured-exchange-language.git"
+  },
+  "homepage": "https://github.com/justinkworkman/structured-exchange-language#readme",
+  "bugs": {
+    "url": "https://github.com/justinkworkman/structured-exchange-language/issues"
+  },
+  "keywords": [
+    "sxl",
+    "serialization",
+    "structured-data",
+    "ai",
+    "llm"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }
