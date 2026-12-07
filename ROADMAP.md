@@ -4,8 +4,11 @@
 - Core 0.1 draft and reference implementation (PR 1).
 - Comparative benchmark infrastructure (PR 2).
 
-## Next: experimental 0.2 syntax
-Evaluate compact delimiters, unambiguous bare strings, table headers, adaptive selection and parser performance independently. Preserve existing valid documents, deterministic grammar and fidelity. Target matching TOON on uniform fixtures and improving parser speed by 25%; these are research targets, not guarantees. Correct nesting-limit inconsistencies and test hostile inputs.
+## 0.2 condensed core (PR 4)
+Compact delimiters, bare strings and optimized parser; rejected short headers and adaptive selection. Run 23 demonstrated same-run parsing gains and token reductions. Final consolidated CI is the merge gate.
+
+## Next: public package readiness (PR 5)
+Choose license and package namespace, configure exports and package contents, test clean installation, and establish authorized npm release workflow.
 
 ## Subsequent milestones
 - Developer CLI, playground, documentation and SDKs.

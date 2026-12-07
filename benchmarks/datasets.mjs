@@ -12,3 +12,6 @@ export const datasets = Object.fromEntries([1,10,100,1000].flatMap(n=>[
 for (const file of ["package.json","package-lock.json","tsconfig.json"]) {
  datasets["real-"+file]=JSON.parse(readFileSync(new URL("../"+file,import.meta.url),"utf8"));
 }
+
+// Synthetic identifier-rich agent exchange workload; not production traffic.
+for (const n of [1,10,100,1000]) datasets["agent-"+n]=Array.from({length:n},(_,id)=>({id,agent:["ResearchAgent","ReviewAgent","PlanningAgent"][id%3],operation:["Summarize","Validate","Classify"][id%3],status:id%2?"Completed":"Pending",priority:id%3?"Normal":"High",confidence:0.98}));

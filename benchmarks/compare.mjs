@@ -3,13 +3,18 @@ import { datasets } from "./datasets.mjs";
 import { gzipSync } from "node:zlib";
 import { performance } from "node:perf_hooks";
 import { isDeepStrictEqual } from "node:util";
-import { writeFileSync } from "node:fs";
+import ts from "typescript";
+import { readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
+const baselineSource=readFileSync(new URL("./baseline-v01.ts.txt",import.meta.url),"utf8");
+const baselineJS=ts.transpileModule(baselineSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
+const baseline=await import("data:text/javascript;base64,"+Buffer.from(baselineJS).toString("base64"));
 const formats=[
+ {name:"sxl-v01-pinned",encode:baseline.stringify,decode:baseline.parse},
  {name:"json",encode:JSON.stringify,decode:JSON.parse},
- {name:"sxl",encode:stringify,decode:parse},
- {name:"sxl-no-tables",encode:v=>stringify(v,false),decode:parse},
- {name:"sxl-adaptive-bytes",encode:v=>{const a=stringify(v),b=stringify(v,false);return Buffer.byteLength(a)<=Buffer.byteLength(b)?a:b;},decode:parse}
+ {name:"sxl-v02",encode:stringify,decode:parse},
+ {name:"sxl-v02-legacy-payload",encode:baseline.stringify,decode:parse},
+ {name:"sxl-v02-no-tables",encode:v=>stringify(v,false),decode:parse}
 ];
 let tokenizers=[];
 if((process.env.SXL_EXTENDED==="1" || process.argv.includes("--extended"))){
@@ -35,7 +40,7 @@ for(const [dataset,value] of Object.entries(datasets)){
   }catch(error){rows.push({dataset,format:name,fidelity:false,error:String(error)});}
  }
 }
-const report={node:process.version,platform:process.platform,arch:process.arch,cpu:os.cpus()[0]?.model,extended:(process.env.SXL_EXTENDED==="1" || process.argv.includes("--extended")),rows};
+const report={baselineCommit:"2d050162c8c1d2f8f2db8be1aa73f1594ad82ab2",node:process.version,platform:process.platform,arch:process.arch,cpu:os.cpus()[0]?.model,extended:(process.env.SXL_EXTENDED==="1" || process.argv.includes("--extended")),rows};
 writeFileSync("benchmark-report.json",JSON.stringify(report,null,2)+"\n");
 console.table(rows.map(({tokens,...r})=>({...r,...tokens})));
 if(rows.some(r=>!r.fidelity))process.exitCode=1;
