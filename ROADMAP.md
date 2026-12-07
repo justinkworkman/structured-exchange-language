@@ -9,10 +9,13 @@
 - Windows package smoke tests (PR 6).
 - First npm publication reported by owner: @sxl-lang/core 0.2.0.
 
-## Next: developer adoption
-- CLI for validation and conversion (implemented in PR 8; release pending).
-- Public interactive playground and practical examples.
-- Verify registry installation and trusted publishing on the next authorized release.
+- CLI and npm 0.3.0 release (PR 8–9); trusted publishing workflow succeeded.
+- Browser smoke tests and release automation hardening (PR 10).
+
+## Next: conformance and evaluation
+- Portable core 0.2 conformance corpus (PR 11).
+- Expand comparative benchmarks and evaluate LLM comprehension and generation.
+- Exercise hardened release automation on the next authorized release.
 
 ## Subsequent milestones
 - Playground, documentation and SDKs.

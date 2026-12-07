@@ -27,3 +27,6 @@ Example:
 The serializer emits ordinary objects and arrays, or tables for nonempty homogeneous arrays of records with identical ordered keys. The serializer emits bare strings where allowed and uses compact pipe delimiters. The reader accepts legacy spaced delimiters and quoted strings. The depth correction may reject v0.1 inputs that previously bypassed the expanded-depth limit. No comments, references, schema declarations or operations in this version.
 
 API: parse(text), stringify(value, tables = true), fromJSON(text), toJSON(text). No feature flags are required. The abbreviated @() header is not supported.
+
+## Conformance
+The [portable core 0.2 corpus](../conformance/core-0.2.json) supplies valid and invalid examples and semantic expected values. See its [runner contract](../conformance/README.md). This specification takes precedence over the corpus. Passing the corpus is necessary evidence, not sufficient proof of full conformance.

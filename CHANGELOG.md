@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a versioned, language-independent core 0.2 conformance corpus and reference CI adapter.
+
 - Add packed native ESM browser smoke tests in Chromium, Firefox and WebKit.
 - Verify public npm package integrity and installation before automated GitHub release creation.
 - Document direct OIDC publish permission and partial-release recovery.
