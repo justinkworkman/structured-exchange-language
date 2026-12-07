@@ -9,6 +9,8 @@ const formats=[
  {name:"json",encode:JSON.stringify,decode:JSON.parse},
  {name:"sxl",encode:stringify,decode:parse},
  {name:"sxl-compact-delimiters",encode:v=>stringify(v,true,true),decode:parse},
+ {name:"sxl-bare-strings",encode:v=>stringify(v,true,false,true),decode:s=>parse(s,true)},
+ {name:"sxl-compact-bare",encode:v=>stringify(v,true,true,true),decode:s=>parse(s,true)},
  {name:"sxl-no-tables",encode:v=>stringify(v,false),decode:parse},
  {name:"sxl-adaptive-bytes",encode:v=>{const a=stringify(v),b=stringify(v,false);return Buffer.byteLength(a)<=Buffer.byteLength(b)?a:b;},decode:parse}
 ];
