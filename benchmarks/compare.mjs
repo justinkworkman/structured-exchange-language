@@ -12,7 +12,7 @@ const formats=[
  {name:"sxl-adaptive-bytes",encode:v=>{const a=stringify(v),b=stringify(v,false);return Buffer.byteLength(a)<=Buffer.byteLength(b)?a:b;},decode:parse}
 ];
 let tokenizers=[];
-if(process.env.SXL_EXTENDED==="1"){
+if((process.env.SXL_EXTENDED==="1" || process.argv.includes("--extended"))){
  const {stringify:yamlEncode,parse:yamlDecode}=await import("yaml");
  const {encode,decode}=await import("@toon-format/toon");
  const {getEncoding}=await import("js-tiktoken");
@@ -35,7 +35,7 @@ for(const [dataset,value] of Object.entries(datasets)){
   }catch(error){rows.push({dataset,format:name,fidelity:false,error:String(error)});}
  }
 }
-const report={node:process.version,platform:process.platform,arch:process.arch,cpu:os.cpus()[0]?.model,extended:process.env.SXL_EXTENDED==="1",rows};
+const report={node:process.version,platform:process.platform,arch:process.arch,cpu:os.cpus()[0]?.model,extended:(process.env.SXL_EXTENDED==="1" || process.argv.includes("--extended")),rows};
 writeFileSync("benchmark-report.json",JSON.stringify(report,null,2)+"\n");
 console.table(rows.map(({tokens,...r})=>({...r,...tokens})));
 if(rows.some(r=>!r.fidelity))process.exitCode=1;
