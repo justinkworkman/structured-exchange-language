@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — CLI release
 
 - Dependency-free `sxl` executable with validation, compact formatting, JSON conversion, stdin/file input, stdout output, diagnostics and exit codes.
 - CLI integration and installed package executable checks on Linux and Windows.
 - No core grammar or API changes.
+- Pin the release workflow npm CLI to an OIDC-capable version and check registry version availability before publishing.
 
 ## 0.2.0 — condensed core (PR 4)
 
