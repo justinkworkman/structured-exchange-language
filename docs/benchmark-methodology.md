@@ -18,4 +18,16 @@ Source: https://github.com/justinkworkman/structured-exchange-language/actions/r
 | Mixed | 3601 | 3401 | 6203 | 5200 |
 | Text | 89003 | 86007 | 87007 | 100000 |
 
-TOON wins uniform records; JSON parses faster on all five. SXL gzip savings versus JSON range from about 1.6% to 7.8% for these fixtures. Results are historical, not a claim about the new configuration fixtures. The generated dependency lock from run 6 was used to pin the extended suite. Fresh CI must verify the updated checkout.
+TOON wins uniform records; JSON parses faster on all five. SXL gzip savings versus JSON range from about 1.6% to 7.8% for these fixtures. Results are historical, not a claim about the new configuration fixtures. The generated dependency lock from run 6 was used to pin the extended suite. The locked checkout was subsequently verified in run 9.
+
+## Final PR 2 baseline: run 9
+
+[CI run 9](https://github.com/justinkworkman/structured-exchange-language/actions/runs/47878888089), commit ea100930c8d90c152b51ed24e6b12ff14c0e79d4: Node 22, Node 24 and extended jobs passed. All 138 extended comparisons passed fidelity. The three real configuration fixtures yielded these cl100k_base counts:
+
+| Fixture | JSON | SXL | TOON | YAML |
+|---|---:|---:|---:|---:|
+| package.json | 119 | 117 | 132 | 131 |
+| package-lock.json | 724 | 726 | 773 | 776 |
+| tsconfig.json | 40 | 37 | 46 | 47 |
+
+The lockfile is a counterexample to universal token savings: SXL uses two more cl100k_base tokens despite fewer raw bytes (1667 versus 1778). On o200k_base it uses 716 versus 717. Configuration fixtures are revision-dependent; retain the source commit when comparing future runs.
