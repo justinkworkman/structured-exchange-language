@@ -61,3 +61,7 @@ The data layer must stand independently of future semantic and intent layers. Fe
 See the [roadmap](ROADMAP.md), [changelog](CHANGELOG.md), [architecture](docs/architecture.md), [design decisions](docs/design-decisions.md), [competitive landscape](docs/competitive-landscape.md) and [development guide](docs/development.md). Contributions and evidence-based proposals are welcome through issues and pull requests.
 
 License: [Apache License 2.0](LICENSE).
+
+## Implementing SXL in another language
+
+Use the [core specification](spec/core.md) and [portable conformance suite](conformance/README.md). The JSON fixtures define expected decoded values and rejection cases independently of the TypeScript API.
