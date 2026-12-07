@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add packed native ESM browser smoke tests in Chromium, Firefox and WebKit.
+- Verify public npm package integrity and installation before automated GitHub release creation.
+- Document direct OIDC publish permission and partial-release recovery.
+
 ## 0.3.0 — CLI release
 
 - Dependency-free `sxl` executable with validation, compact formatting, JSON conversion, stdin/file input, stdout output, diagnostics and exit codes.

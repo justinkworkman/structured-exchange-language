@@ -33,13 +33,13 @@ console.log(fromJSON('{"id":1}'));
 console.log(toJSON('{id:1}'));
 ```
 
-ESM only, with TypeScript declarations and zero runtime dependencies. Use stringify(value, false) to disable tables.
+ESM only, with TypeScript declarations and zero runtime dependencies. Browser CI tests the packed native ES module in Chromium, Firefox and WebKit; the CLI requires Node.js. Use stringify(value, false) to disable tables.
 
 For development from a checkout, run npm ci, npm test, npm run test:package and npm run benchmark:extended.
 
 ## Command-line interface (v0.3.0)
 
-The CLI is available from a built checkout via `node bin/sxl.mjs --help`. Once v0.3.0 is published, install it with `npm install -g @sxl-lang/core@0.3.0` and run `sxl --help`. Version 0.2.0 does not include the CLI. See the [CLI guide](docs/cli.md) for validation, formatting, JSON conversion and pipeline examples.
+The CLI is available from a built checkout via `node bin/sxl.mjs --help`. Install v0.3.0 with `npm install -g @sxl-lang/core@0.3.0` and run `sxl --help`. Version 0.2.0 does not include the CLI. See the [CLI guide](docs/cli.md) for validation, formatting, JSON conversion and pipeline examples.
 
 ## Measured results
 
