@@ -34,3 +34,7 @@ The lockfile is a counterexample to universal token savings: SXL uses two more c
 
 ## PR4 experiment
 The sxl-compact-delimiters comparison uses stringify(value, true, true) to omit spaces around table separators. This opt-in experiment preserves the default output and uses existing grammar. Compare both tokenizers, bytes, gzip, timing and fidelity against the sxl row before deciding whether to adopt it. No measured improvement is asserted yet.
+
+### Verified compact delimiter results (run 15)
+
+https://github.com/justinkworkman/structured-exchange-language/actions/runs/47883700542 — commit 39eda1525a13a88edb0c43ca9c025db5ea2977c7. All three jobs passed. On the 1000-item fixtures, cl100k_base baseline/compact tokens: uniform 14711/11711, sparse 10501/10501, nested 21008/21008, mixed 3401/3401, text 86007/85007. Uniform raw bytes 36259/30259; gzip 7721/7715. Nested gzip increases 2679/2687. Uniform decode ms/op 1.49179/1.46944; no substantial speed improvement established. Both tokenizers show the same absolute reductions on these five fixtures. Historical TOON uniform baseline is 12711 tokens. Recommend compact delimiters as a candidate default, subject to final review; no new grammar required.
