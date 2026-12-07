@@ -4,7 +4,7 @@ import {parse,stringify,fromJSON,toJSON} from "../dist/index.js";
 let seed=0x5a17;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
 const pick=a=>a[Math.floor(rand()*a.length)];
-const strings=["","a|b","\n\r\t",'"quoted"',"\\","雪","😀","__proto__","a b","null","[{}]"];
+const strings=["","a|b","\n\r\t",'"quoted"',"\\","雪","😀","__proto__","a b","null","[{}]","Alice","trueValue","nullx","NaN","Infinity","123","_id"];
 function value(depth=0){
  const kind=Math.floor(rand()*(depth>=4?5:8));
  switch(kind){
@@ -18,8 +18,8 @@ function value(depth=0){
  default:return Array.from({length:1+Math.floor(rand()*4)},()=>({id:value(depth+1),name:value(depth+1)}));
  }
 }
-test("1000 seeded round trips in both serialization modes",()=>{
- for(let i=0;i<1000;i++){const v=value();for(const tables of [true,false])assert.deepEqual(parse(stringify(v,tables)),v,"case "+i);assert.deepEqual(JSON.parse(toJSON(fromJSON(JSON.stringify(v)))),v);}
+test("1000 seeded round trips in all serialization modes",()=>{
+ for(let i=0;i<1000;i++){const v=value();for(const tables of [true,false])for(const compact of [true,false])for(const bare of [true,false])assert.deepEqual(parse(stringify(v,tables,compact,bare),bare),v,"case "+i);assert.deepEqual(JSON.parse(toJSON(fromJSON(JSON.stringify(v)))),v);}
 });
 test("malformed grammar and boundaries",()=>{
  for(const s of ["", " ", "{", "{a:}", "{a:1,}", "{a:1 a:2}", '{"a":1,a:2}', "[1 2]", "[,]", "01", "-01", "1.", "1e", "+1", "NaN", "Infinity", "nullx", '"unterminated', '"\\q"', '"\\u123"', '"\n"', "@table()[1]", "@table(a,b)[1|2|3]", "@table(a,b)[1|2 3|4]", "@table(a)[1\n]", "@table(a,a)[]", "@table(a)[1", "[1]]", "[".repeat(130)+"0"+"]".repeat(130)]) {
