@@ -42,8 +42,8 @@ class Parser {
       this.need(")"); this.need("["); const rows: Value[] = [];
       if (this.take("]")) return rows;
       while (true) {
-        const cells = [this.value(depth+1)];
-        for (let j=1;j<keys.length;j++) { this.need("|"); cells.push(this.value(depth+1)); }
+        const cells = [this.value(depth+2)];
+        for (let j=1;j<keys.length;j++) { this.need("|"); cells.push(this.value(depth+2)); }
         rows.push(Object.fromEntries(keys.map((k,j)=>[k,cells[j]])));
         const space = this.ws();
         if (this.take("]")) return rows;
@@ -60,7 +60,7 @@ class Parser {
 }
 export function parse(s: string): Value { return new Parser(s).parse(); }
 const key = (k: string) => ident.test(k) ? k : JSON.stringify(k);
-function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !Array.isArray(v); }
+function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
 export function stringify(v: Value, tables = true): string {
   const active = new Set<object>();
   function emit(x: Value, depth: number): string {
@@ -74,8 +74,8 @@ export function stringify(v: Value, tables = true): string {
         const first = x[0];
         if (tables && record(first)) {
           const keys = Object.keys(first);
-          if (keys.length && x.every(r=>record(r)&&JSON.stringify(Object.keys(r))===JSON.stringify(keys))) {
-            return "@table("+keys.map(key).join(",") + ")[\n"+x.map(r=>keys.map(k=>emit((r as {[key:string]:Value})[k],depth+1)).join(" | ")).join("\n")+"\n]";
+          if (keys.length && Array.from(x).every(r=>record(r)&&JSON.stringify(Object.keys(r))===JSON.stringify(keys))) {
+            return "@table("+keys.map(key).join(",") + ")[\n"+x.map(r=>{ if (active.has(r)) throw new TypeError("Cycle"); active.add(r); try { return keys.map(k=>emit((r as {[key:string]:Value})[k],depth+2)).join(" | "); } finally { active.delete(r); } }).join("\n")+"\n]";
           }
         }
         return "["+Array.from(x,y=>emit(y,depth+1)).join(",")+"]";
