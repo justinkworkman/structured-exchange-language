@@ -57,7 +57,7 @@ class Parser {
       if (!this.take("]")) { do { a.push(this.value(depth+1)); } while (this.take(",")); this.need("]"); }
       return a;
     }
-    if (this.s.startsWith("@table",this.i)) { this.i += 6;
+    if (this.s.startsWith("@table",this.i) || (this.bareStrings && this.s.startsWith("@(",this.i))) { this.i += this.s.startsWith("@table",this.i) ? 6 : 1;
       this.need("("); const keys = [this.key()];
       while (this.take(",")) keys.push(this.key());
       if (new Set(keys).size !== keys.length) this.fail("Duplicate column");
@@ -91,7 +91,7 @@ class Parser {
 export function parse(s: string, bareStrings = false): Value { return new Parser(s, bareStrings).parse(); }
 const key = (k: string) => ident.test(k) ? k : JSON.stringify(k);
 function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
-export function stringify(v: Value, tables = true, compact = false, bareStrings = false): string {
+export function stringify(v: Value, tables = true, compact = false, bareStrings = false, shortHeader = false): string {
   const active = new Set<object>();
   function emit(x: Value, depth: number): string {
     if (depth > 128) throw new RangeError("Nesting limit");
@@ -106,7 +106,7 @@ export function stringify(v: Value, tables = true, compact = false, bareStrings 
         if (tables && record(first)) {
           const keys = Object.keys(first);
           if (keys.length && Array.from(x).every(r=>record(r)&&JSON.stringify(Object.keys(r))===JSON.stringify(keys))) {
-            return "@table("+keys.map(key).join(",") + ")[\n"+x.map(r=>{ if (!record(r)) throw new TypeError("Unsupported table row"); if (active.has(r)) throw new TypeError("Cycle"); active.add(r); try { return keys.map(k=>emit(r[k],depth+2)).join(compact ? "|" : " | "); } finally { active.delete(r); } }).join("\n")+"\n]";
+            return (shortHeader ? "@(" : "@table(")+keys.map(key).join(",") + ")[\n"+x.map(r=>{ if (!record(r)) throw new TypeError("Unsupported table row"); if (active.has(r)) throw new TypeError("Cycle"); active.add(r); try { return keys.map(k=>emit(r[k],depth+2)).join(compact ? "|" : " | "); } finally { active.delete(r); } }).join("\n")+"\n]";
           }
         }
         return "["+Array.from(x,y=>emit(y,depth+1)).join(",")+"]";
