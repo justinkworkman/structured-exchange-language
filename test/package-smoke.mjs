@@ -13,8 +13,8 @@ const npm=(args,cwd=root)=>execFileSync(process.execPath,[npmCli,...args],{cwd,e
 try {
  const [pack]=JSON.parse(npm(["pack","--json","--pack-destination",temp]));
  const paths=pack.files.map(f=>f.path);
- for(const path of ["dist/index.js","dist/index.d.ts","LICENSE","README.md","spec/core.md","package.json"])assert.ok(paths.includes(path),path);
- assert.ok(paths.every(p=>["dist/index.js","dist/index.d.ts","LICENSE","README.md","spec/core.md","package.json","CHANGELOG.md"].includes(p)),paths.join(","));
+ for(const path of ["bin/sxl.mjs","dist/index.js","dist/index.d.ts","LICENSE","README.md","spec/core.md","package.json"])assert.ok(paths.includes(path),path);
+ assert.ok(paths.every(p=>["bin/sxl.mjs","dist/index.js","dist/index.d.ts","LICENSE","README.md","spec/core.md","package.json","CHANGELOG.md"].includes(p)),paths.join(","));
  writeFileSync(join(temp,"package.json"),JSON.stringify({private:true,type:"module"}));
  npm(["install","--offline","--ignore-scripts","--no-audit","--no-fund",join(temp,pack.filename)],temp);
  const source=`import {parse,stringify,fromJSON,toJSON} from ${JSON.stringify(manifest.name)};
@@ -27,5 +27,8 @@ try {
  execFileSync(process.execPath,[join(temp,"consumer.mjs")],{stdio:"inherit"});
  writeFileSync(join(temp,"consumer.ts"),`import {parse,stringify,type Value} from ${JSON.stringify(manifest.name)}; const v: Value=parse("Ready"); stringify(v);`);
  execFileSync(process.execPath,[resolve(root,"node_modules/typescript/bin/tsc"),"--noEmit","--strict","--target","ES2022","--module","NodeNext",join(temp,"consumer.ts")],{cwd:temp,stdio:"inherit"});
+ const installedCli=join(temp,"node_modules",manifest.name,"bin/sxl.mjs");
+ assert.equal(execFileSync(process.execPath,[installedCli,"from-json"],{input:'{"id":1}',encoding:"utf8"}),"{id:1}\n");
+ assert.equal(npm(["exec","--offline","--","sxl","--version"],temp).trim(),manifest.version);
  console.log("Packed ESM and TypeScript consumer checks passed");
 } finally {rmSync(temp,{recursive:true,force:true});}

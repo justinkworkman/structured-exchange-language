@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Dependency-free `sxl` executable with validation, compact formatting, JSON conversion, stdin/file input, stdout output, diagnostics and exit codes.
+- CLI integration and installed package executable checks on Linux and Windows.
+- No core grammar or API changes.
+
 ## 0.2.0 — condensed core (PR 4)
 
 - Default compact table delimiters and bare identifier string values.

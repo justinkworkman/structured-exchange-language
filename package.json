@@ -31,7 +31,8 @@
     "dist/index.d.ts",
     "spec/core.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "bin/sxl.mjs"
   ],
   "engines": {
     "node": ">=22"
@@ -53,5 +54,8 @@
   ],
   "publishConfig": {
     "access": "public"
+  },
+  "bin": {
+    "sxl": "bin/sxl.mjs"
   }
 }

@@ -37,6 +37,10 @@ ESM only, with TypeScript declarations and zero runtime dependencies. Use string
 
 For development from a checkout, run npm ci, npm test, npm run test:package and npm run benchmark:extended.
 
+## Command-line interface (next release)
+
+The CLI is available from a built checkout via `node bin/sxl.mjs --help`. The published 0.2.0 package does not include it. See the [CLI guide](docs/cli.md) for validation, formatting, JSON conversion and pipeline examples.
+
 ## Measured results
 
 [Final 0.2 CI run 26](https://github.com/justinkworkman/structured-exchange-language/actions/runs/47888696472) passed 189 extended fidelity comparisons. Across six 1,000-item synthetic fixtures, parsing time fell by 47–66% versus pinned v0.1. SXL 0.2 used fewer cl100k_base tokens than JSON and TOON on all six; agent records used 42.8% fewer than JSON and 11.1% fewer than TOON. Native JSON remains faster; gzip narrows size advantages. Historical real configuration fixtures include a counterexample to universal token savings. No LLM accuracy claims are established. See [methodology and results](docs/benchmark-methodology.md).
