@@ -37,7 +37,7 @@ console.log(fromJSON('{"id":1}'));
 console.log(toJSON('{id:1}'));
 ```
 
-Use stringify(value, false) to disable tables. This is a private development package, not a published SDK.
+Use stringify(value, false) to disable tables. The package is being prepared for public npm distribution; registry publication is not yet enabled. Run npm run test:package to verify the local tarball.
 
 ## Measured results
 
@@ -58,4 +58,4 @@ The data layer must stand independently of future semantic and intent layers. Fe
 
 See the [roadmap](ROADMAP.md), [changelog](CHANGELOG.md), [architecture](docs/architecture.md), [design decisions](docs/design-decisions.md), [competitive landscape](docs/competitive-landscape.md) and [development guide](docs/development.md). Contributions and evidence-based proposals are welcome through issues and pull requests.
 
-License: to be determined.
+License: [Apache License 2.0](LICENSE).
