@@ -37,7 +37,7 @@ console.log(fromJSON('{"id":1}'));
 console.log(toJSON('{id:1}'));
 ```
 
-Use stringify(value, false) to disable tables. The package is being prepared for public npm distribution; registry publication is not yet enabled. Run npm run test:package to verify the local tarball.
+Use stringify(value, false) to disable tables. The official npm package is @sxl-lang/core. After the first public release, install it with npm install @sxl-lang/core. Registry publication is pending. Run npm run test:package to verify the local tarball.
 
 ## Measured results
 
