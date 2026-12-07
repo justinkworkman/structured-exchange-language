@@ -2,7 +2,7 @@
 
 Run npm ci, npm test, and npm run benchmark:extended. For the core comparison only, run npm run build and node benchmarks/compare.mjs.
 
-Twenty deterministic synthetic fixtures cover five shapes at four sizes. Three additional fixtures read actual repository package.json, package-lock.json and tsconfig.json at the checkout revision. These are real configuration data, not a representative sample of external applications. JSON is minified. SXL is measured with and without tables and with adaptive raw-byte selection (both serializations included in timing). UTF-8 bytes and gzip level 9 are separate. Timing is median of five batches of twenty operations after five warmups, in milliseconds per operation. Fidelity is deep strict equality. Failures are retained and cause nonzero exit.
+Twenty-four deterministic synthetic fixtures cover six shapes at four sizes. Three additional fixtures read actual repository package.json, package-lock.json and tsconfig.json at the checkout revision. These are real configuration data, not a representative sample of external applications. JSON is minified. The current SXL variants are listed in the final 0.2 suite below; adaptive selection was a historical experiment. UTF-8 bytes and gzip level 9 are separate. Timing is median of five batches of twenty operations after five warmups, in milliseconds per operation. Fidelity is deep strict equality. Failures are retained and cause nonzero exit.
 
 Extended mode uses locked YAML 2.8.1, TOON 2.1.0 and js-tiktoken 1.0.21 with cl100k_base and o200k_base. CI uses npm ci and uploads JSON reports. Token counts exclude prompt instructions and message framing. No model comprehension, generation accuracy or memory claims are made. Adaptive byte selection does not optimize tokens or gzip.
 
@@ -32,7 +32,7 @@ TOON wins uniform records; JSON parses faster on all five. SXL gzip savings vers
 
 The lockfile is a counterexample to universal token savings: SXL uses two more cl100k_base tokens despite fewer raw bytes (1667 versus 1778). On o200k_base it uses 716 versus 717. Configuration fixtures are revision-dependent; retain the source commit when comparing future runs.
 
-## PR4 experiment
+## Historical PR4 experiments
 The sxl-compact-delimiters comparison uses stringify(value, true, true) to omit spaces around table separators. This opt-in experiment preserves the default output and uses existing grammar. Compare both tokenizers, bytes, gzip, timing and fidelity against the sxl row before deciding whether to adopt it. No measured improvement is asserted yet.
 
 ### Verified compact delimiter results (run 15)
@@ -49,7 +49,22 @@ https://github.com/justinkworkman/structured-exchange-language/actions/runs/4788
 The unchanged v0.1 source is pinned from commit 2d050162c8c1d2f8f2db8be1aa73f1594ad82ab2 in benchmarks/baseline-v01.ts.txt, transpiled with the locked TypeScript compiler before measurement. Compare sxl-v01-pinned with sxl for parser-only gains and sxl-compact-bare for combined gains. The short-header candidate uses @(...) instead of @table(...), with all other options identical to sxl-compact-bare. Four synthetic identifier-rich agent fixtures extend the corpus to 27 datasets. The extended suite has 11 variants (297 comparisons). Temporary flags are evaluation controls only and must not survive the final public API. No performance claims until CI verification.
 
 ### Verified same-run optimization results (run 23)
-https://github.com/justinkworkman/structured-exchange-language/actions/runs/47886072242 — commit 0fe1d7281c577bf3c7b971c0a2dc390c55e20989. All three jobs passed; 297 extended fidelity comparisons. Largest fixtures pinned v0.1/compact-bare decode ms/op: uniform 2.123899/.989846; sparse 2.587248/1.106895; nested 5.607407/2.378406; mixed .573183/.280938; text 1.817706/1.136606; agent 3.041245/1.424204. Corresponding cl100k tokens: 14711/11711, 10501/10001, 21008/21008, 3401/3401, 86007/85007, 25016/16016. Agent raw bytes 64946/46946. Short header saves one token per table in these largest tabular fixtures; recommend discarding it. Legacy adaptive byte selection yields no size improvement on these six largest fixtures and adds encoding overhead; recommend excluding it from core. These are synthetic fixture results, not universal performance guarantees. Final API consolidation and fresh CI remain required.
+https://github.com/justinkworkman/structured-exchange-language/actions/runs/47886072242 — commit 0fe1d7281c577bf3c7b971c0a2dc390c55e20989. All three jobs passed; 297 extended fidelity comparisons. Largest fixtures pinned v0.1/compact-bare decode ms/op: uniform 2.123899/.989846; sparse 2.587248/1.106895; nested 5.607407/2.378406; mixed .573183/.280938; text 1.817706/1.136606; agent 3.041245/1.424204. Corresponding cl100k tokens: 14711/11711, 10501/10001, 21008/21008, 3401/3401, 86007/85007, 25016/16016. Agent raw bytes 64946/46946. Short header saves one token per table in these largest tabular fixtures; recommend discarding it. Legacy adaptive byte selection yields no size improvement on these six largest fixtures and adds encoding overhead; recommend excluding it from core. These are synthetic fixture results, not universal performance guarantees. Final API consolidation was subsequently verified in run 26.
 
 ### Final 0.2 suite
 Historical experiment results above refer to their linked commits. The final suite uses sxl-v01-pinned, json, sxl-v02, sxl-v02-legacy-payload (pinned encoder with current parser), sxl-v02-no-tables, yaml and toon. Seven extended variants across 27 fixtures yield 189 comparisons. The legacy-payload variant isolates parser changes; the default variant measures the combined release. Temporary feature flags and rejected candidates have been removed from the public implementation.
+
+### Verified final 0.2 results (run 26)
+
+[CI run 26](https://github.com/justinkworkman/structured-exchange-language/actions/runs/47888696472), commit 988d27b788fe34942aed3f17f64c409caf1162e2. All three jobs and 189 extended fidelity comparisons passed. Node 24, 1,000-item synthetic fixtures:
+
+| Fixture | JSON tokens | TOON tokens | v0.1 tokens | v0.2 tokens | v0.1 decode ms | v0.2 decode ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Uniform | 19702 | 12711 | 14711 | 11711 | 1.545424 | .629803 |
+| Sparse | 11502 | 16003 | 10501 | 10001 | 1.812061 | .722836 |
+| Nested | 27002 | 39003 | 21008 | 21008 | 4.014316 | 1.718092 |
+| Mixed | 3601 | 6203 | 3401 | 3401 | .421061 | .141507 |
+| Text | 89003 | 87007 | 86007 | 85007 | 1.182743 | .620926 |
+| Agent | 28003 | 18016 | 25016 | 16016 | 2.165237 | .991752 |
+
+Tokens use cl100k_base. On these fixtures v0.2 reduces parse time by 47–66% versus pinned v0.1 and parses faster than TOON, but native JSON remains faster. Agent token savings versus JSON, TOON and v0.1 are 42.8%, 11.1% and 36.0% respectively. Agent gzip bytes: JSON 3046, TOON 2893, v0.2 2885. These synthetic results do not establish universal superiority or LLM accuracy. CI runs 30 and 32 subsequently passed package consumer checks and Windows coverage respectively; the table above remains tied to run 26.

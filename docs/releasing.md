@@ -1,8 +1,8 @@
 # Releasing SXL
 
-Official package: @sxl-lang/core. Initial version: 0.2.0. The owner has confirmed control of the sxl-lang organization. Package publication is not yet verified.
+Official package: @sxl-lang/core. Initial version: 0.2.0. The owner has confirmed control of the sxl-lang organization. The owner reported initial public publication; independent registry installation verification remains outstanding.
 
-## First publication
+## Historical first-publication procedure
 
 After PR approval and merge, the owner can bootstrap the package from a clean checkout of main using Node 24 and current npm:
 
@@ -20,7 +20,7 @@ Review the package contents and confirm the npm account has organization publish
 
 ## Subsequent releases
 
-Configure npm trusted publishing on the package settings for GitHub owner justinkworkman, repository structured-exchange-language, workflow npm-release.yml, environment npm-release. Configure the corresponding GitHub environment with required approval and main-only deployment rules where supported. Verify npm CLI supports OIDC trusted publishing before dispatch.
+Configure npm trusted publishing on the package settings for GitHub owner justinkworkman, repository structured-exchange-language, workflow npm-release.yml, environment npm-release. Configure the corresponding GitHub environment with required approval and main-only deployment rules where supported. Verify npm CLI supports OIDC trusted publishing before dispatch. Account-side configuration and a successful OIDC publication have not been independently verified. Do not republish an existing version; verify registry availability before dispatch.
 
 The Publish npm package workflow is manual, main-only, requires an exact matching version input, reruns tests and benchmarks, and uses OIDC with provenance. No publishing on pull requests or ordinary main pushes. Do not dispatch without owner authorization. Verify the registry version and clean installation after publishing.
 

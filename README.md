@@ -19,29 +19,27 @@ Tables decode to arrays of objects. ASCII identifier strings may be bare except 
 
 ## Getting started
 
-Clone this repository and use Node.js 22 or 24:
+Install the [official npm package](https://www.npmjs.com/package/@sxl-lang/core) using Node.js 22 or 24:
 
 ```sh
-npm ci
-npm test
-npm run benchmark:extended
+npm install @sxl-lang/core
 ```
 
-After building with npm run build, import the reference API:
-
 ```js
-import { parse, stringify, fromJSON, toJSON } from "./dist/index.js";
+import { parse, stringify, fromJSON, toJSON } from "@sxl-lang/core";
 const value = parse('{name:Alice,active:true}');
 console.log(stringify(value));
 console.log(fromJSON('{"id":1}'));
 console.log(toJSON('{id:1}'));
 ```
 
-Use stringify(value, false) to disable tables. The official npm package is @sxl-lang/core. After the first public release, install it with npm install @sxl-lang/core. Registry publication is pending. Run npm run test:package to verify the local tarball.
+ESM only, with TypeScript declarations and zero runtime dependencies. Use stringify(value, false) to disable tables.
+
+For development from a checkout, run npm ci, npm test, npm run test:package and npm run benchmark:extended.
 
 ## Measured results
 
-[Run 23](https://github.com/justinkworkman/structured-exchange-language/actions/runs/47886072242) measured the condensed candidate against pinned v0.1 in the same process. Across six 1,000-item synthetic fixtures, parsing time fell by 37–58%; identifier-rich agent records used 36% fewer tokens than v0.1. Native JSON remains faster; gzip narrows size advantages. Actual repository configuration data can use more tokens than JSON. No LLM accuracy claims are established. See [methodology and results](docs/benchmark-methodology.md).
+[Final 0.2 CI run 26](https://github.com/justinkworkman/structured-exchange-language/actions/runs/47888696472) passed 189 extended fidelity comparisons. Across six 1,000-item synthetic fixtures, parsing time fell by 47–66% versus pinned v0.1. SXL 0.2 used fewer cl100k_base tokens than JSON and TOON on all six; agent records used 42.8% fewer than JSON and 11.1% fewer than TOON. Native JSON remains faster; gzip narrows size advantages. Historical real configuration fixtures include a counterexample to universal token savings. No LLM accuracy claims are established. See [methodology and results](docs/benchmark-methodology.md).
 
 ## Repository layout
 
