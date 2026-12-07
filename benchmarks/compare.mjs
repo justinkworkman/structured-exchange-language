@@ -12,13 +12,9 @@ const baseline=await import("data:text/javascript;base64,"+Buffer.from(baselineJ
 const formats=[
  {name:"sxl-v01-pinned",encode:baseline.stringify,decode:baseline.parse},
  {name:"json",encode:JSON.stringify,decode:JSON.parse},
- {name:"sxl",encode:stringify,decode:parse},
- {name:"sxl-compact-delimiters",encode:v=>stringify(v,true,true),decode:parse},
- {name:"sxl-bare-strings",encode:v=>stringify(v,true,false,true),decode:s=>parse(s,true)},
- {name:"sxl-compact-bare",encode:v=>stringify(v,true,true,true),decode:s=>parse(s,true)},
- {name:"sxl-short-header",encode:v=>stringify(v,true,true,true,true),decode:s=>parse(s,true)},
- {name:"sxl-no-tables",encode:v=>stringify(v,false),decode:parse},
- {name:"sxl-adaptive-bytes",encode:v=>{const a=stringify(v),b=stringify(v,false);return Buffer.byteLength(a)<=Buffer.byteLength(b)?a:b;},decode:parse}
+ {name:"sxl-v02",encode:stringify,decode:parse},
+ {name:"sxl-v02-legacy-payload",encode:baseline.stringify,decode:parse},
+ {name:"sxl-v02-no-tables",encode:v=>stringify(v,false),decode:parse}
 ];
 let tokenizers=[];
 if((process.env.SXL_EXTENDED==="1" || process.argv.includes("--extended"))){
