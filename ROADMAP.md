@@ -10,12 +10,12 @@
 - First npm publication reported by owner: @sxl-lang/core 0.2.0.
 
 ## Next: developer adoption
-- CLI for validation and conversion.
+- CLI for validation and conversion (implemented in PR 8; release pending).
 - Public interactive playground and practical examples.
 - Verify registry installation and trusted publishing on the next authorized release.
 
 ## Subsequent milestones
-- Developer CLI, playground, documentation and SDKs.
+- Playground, documentation and SDKs.
 - Native types, schemas, references, relationships and provenance.
 - Versioned differential updates, conflict detection and declarative intent with execution constraints.
 
