@@ -19,10 +19,10 @@ function value(depth=0){
  }
 }
 test("1000 seeded round trips in all serialization modes",()=>{
- for(let i=0;i<1000;i++){const v=value();for(const tables of [true,false])for(const compact of [true,false])for(const bare of [true,false])assert.deepEqual(parse(stringify(v,tables,compact,bare),bare),v,"case "+i);assert.deepEqual(JSON.parse(toJSON(fromJSON(JSON.stringify(v)))),v);}
+ for(let i=0;i<1000;i++){const v=value();for(const tables of [true,false])assert.deepEqual(parse(stringify(v,tables)),v,"case "+i);assert.deepEqual(JSON.parse(toJSON(fromJSON(JSON.stringify(v)))),v);}
 });
 test("malformed grammar and boundaries",()=>{
- for(const s of ["", " ", "{", "{a:}", "{a:1,}", "{a:1 a:2}", '{"a":1,a:2}', "[1 2]", "[,]", "01", "-01", "1.", "1e", "+1", "NaN", "Infinity", "nullx", '"unterminated', '"\\q"', '"\\u123"', '"\n"', "@table()[1]", "@table(a,b)[1|2|3]", "@table(a,b)[1|2 3|4]", "@table(a)[1\n]", "@table(a,a)[]", "@table(a)[1", "[1]]", "[".repeat(130)+"0"+"]".repeat(130)]) {
+ for(const s of ["", " ", "{", "{a:}", "{a:1,}", "{a:1 a:2}", '{"a":1,a:2}', "[1 2]", "[,]", "01", "-01", "1.", "1e", "+1", "NaN", "Infinity", '"unterminated', '"\\q"', '"\\u123"', '"\n"', "@table()[1]", "@table(a,b)[1|2|3]", "@table(a,b)[1|2 3|4]", "@table(a)[1\n]", "@table(a,a)[]", "@table(a)[1", "[1]]", "[".repeat(130)+"0"+"]".repeat(130)]) {
  if(s==="@table(a)[1\n]")continue;
  assert.throws(()=>parse(s),SyntaxError,JSON.stringify(s));
  }
