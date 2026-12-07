@@ -25,6 +25,9 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+      - name: Install OIDC-capable npm
+        run: npm install --global npm@11.6.2
+      - run: npm --version
       - name: Verify release identity
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -35,5 +38,8 @@ jobs:
       - run: npm run test:package
       - run: npm run benchmark:extended
       - run: npm pack --dry-run
+      - name: Check version is not already published
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json")); const r=await fetch("https://registry.npmjs.org/"+encodeURIComponent(p.name)); if(!r.ok) throw Error("Registry lookup failed: "+r.status); const m=await r.json(); if(!m.versions || Object.hasOwn(m.versions,p.version)) throw Error("Version already published or invalid registry response");'
       - name: Publish using trusted publishing
         run: npm publish --access public --provenance

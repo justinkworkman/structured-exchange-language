@@ -25,3 +25,13 @@ Configure npm trusted publishing on the package settings for GitHub owner justin
 The Publish npm package workflow is manual, main-only, requires an exact matching version input, reruns tests and benchmarks, and uses OIDC with provenance. No publishing on pull requests or ordinary main pushes. Do not dispatch without owner authorization. Verify the registry version and clean installation after publishing.
 
 ESM only; Node >=22. CommonJS and browser compatibility are not claimed.
+
+## v0.3.0 release checklist
+
+- Merge release PR after all five CI jobs pass. Confirm npm trusted publisher and GitHub environment configuration.
+- Workflow pins npm 11.6.2 on Node 24; verify current npm trusted publishing requirements before dispatch. Registry lookup fails closed if the package cannot be read or the version already exists.
+- From Actions > Publish npm package, select main and enter 0.3.0. Dispatch only with owner approval.
+- After successful publication, verify npm view @sxl-lang/core@0.3.0 version and npm exec --package=@sxl-lang/core@0.3.0 -- sxl --version in a clean environment. Check conversion and provenance.
+- Create GitHub tag v0.3.0 at the actual published workflow commit and publish release notes. Do not tag a later unrelated commit.
+
+The OIDC publication path is not verified until an actual authorized publish succeeds.

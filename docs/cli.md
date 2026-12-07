@@ -1,6 +1,6 @@
 # SXL CLI
 
-The next release of @sxl-lang/core includes the sxl executable. The published 0.2.0 package does not include it. From a checkout run npm ci and npm run build, then node bin/sxl.mjs --help. After a release containing the CLI, install globally with npm install -g @sxl-lang/core or use npm exec --package=@sxl-lang/core -- sxl --help.
+Version 0.3.0 of @sxl-lang/core includes the sxl executable. The published 0.2.0 package does not include it. From a checkout run npm ci and npm run build, then node bin/sxl.mjs --help. After v0.3.0 is published, install globally with npm install -g @sxl-lang/core@0.3.0 or use npm exec --package=@sxl-lang/core@0.3.0 -- sxl --help.
 
 ```sh
 sxl validate data.sxl
