@@ -1,0 +1,50 @@
+name: LLM evaluation
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Exact OpenRouter model ID
+        required: true
+        type: string
+      budget:
+        description: Estimated USD ceiling (0 = free only)
+        default: '0'
+        type: string
+      repeats:
+        description: Repeats per trial (1-30)
+        default: '1'
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: llm-evaluation
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - name: Run OpenRouter evaluation
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          SXL_MODEL: ${{ inputs.model }}
+          SXL_BUDGET_USD: ${{ inputs.budget }}
+          SXL_REPEATS: ${{ inputs.repeats }}
+          SXL_REQUEST_LIMIT: '990'
+        run: |
+          mkdir -p evaluation
+          node benchmarks/llm.mjs export evaluation/prompts.json
+          node benchmarks/openrouter.mjs "$SXL_MODEL" evaluation/responses.json
+          node benchmarks/llm.mjs score evaluation/responses.json evaluation/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: llm-evaluation
+          path: evaluation/
+          retention-days: 30

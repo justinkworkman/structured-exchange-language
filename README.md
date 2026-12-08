@@ -65,3 +65,7 @@ License: [Apache License 2.0](LICENSE).
 ## Implementing SXL in another language
 
 Use the [core specification](spec/core.md) and [portable conformance suite](conformance/README.md). The JSON fixtures define expected decoded values and rejection cases independently of the TypeScript API.
+
+## LLM evaluation
+
+See the [provider-neutral evaluation pilot](docs/llm-evaluation.md) for reproducible comprehension and generation trials. Model accuracy results are not yet available.
