@@ -33,7 +33,7 @@ export function diagnostic(t,output){
  return {wrapperRemoved:!!match,contentSyntax:content.syntax,contentExact:content.exact};
 }
 export function profileReport(raw,model,profile){
- const c=profileConfig(model,profile),r=report(raw,model),trials=new Map(buildTrials().map(t=>[t.id,t]));
+ const c=profileConfig(model,profile,model==="offline"),r=report(raw,model),trials=new Map(buildTrials().map(t=>[t.id,t]));
  const expected=new Map(c.tests.map(t=>[t.vars.trialId,t.vars.messages]));
  for(const row of raw.results.results){
   const id=row.vars?.trialId??row.testCase?.vars?.trialId;
