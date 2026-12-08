@@ -1,0 +1,9 @@
+# Promptfoo pilot
+
+This proof of concept keeps the existing runner and historical results unchanged. Promptfoo handles inference; the existing SXL scorer handles exact semantic and syntax evaluation. The original 33 trials, chat roles, seed 42 and one repetition are retained. Temperature is omitted to accommodate reasoning models; results are not a controlled replication of temperature-zero historical runs. Output cap is 8192 tokens. Cache is disabled.
+
+The workflow runs a credential-free smoke using precomputed outputs, including deliberately invalid TOON generation. It tests the actual framework export adapter. The isolated Promptfoo direct version is pinned; transitive dependencies are not yet locked. No core package dependency changes.
+
+For a commercial pilot, create a **separate** OpenRouter key with a small independent credit limit (suggested $1), no BYOK, and store it as OPENROUTER_PILOT_KEY in repository Actions secrets. Do not reuse the unrestricted key. Manually dispatch Promptfoo pilot on main with an exact model ID and execute checked. The workflow does not enforce or verify the external key limit; do not enable execution without it. One model per dispatch. No inference on pull requests. Raw export and normalized report are retained as artifacts for 30 days. Review them for sensitive metadata before publishing. Missing billing is unknown, not zero. No automatic paid retry/resume policy or aggregate campaign cap is implemented here.
+
+The proof of concept is not a migration. Verify the actual rendered chat messages, provider routing, model identity, billing, token usage and output fidelity in a capped pilot before adopting it. Promptfoo's reported costs may be estimates or omit fees depending on version and provider. Offline smoke does not validate live provider compatibility. See https://www.promptfoo.dev/docs/providers/openrouter/ and https://www.promptfoo.dev/docs/configuration/outputs/.
