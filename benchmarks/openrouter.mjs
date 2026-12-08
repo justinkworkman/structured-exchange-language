@@ -26,6 +26,12 @@ export function orderTrials(trials,repeats,seed){
 export function requestBody(t,model,maxTokens,p,freeOnly,reasoning="default"){
  return {...(reasoning==="default"?{}:{reasoning:reasoning==="off"?{enabled:false}:{effort:reasoning}}),model,messages:[{role:"system",content:t.system},{role:"user",content:t.user}],temperature:0,max_tokens:maxTokens,provider:{allow_fallbacks:false,require_parameters:true,max_price:{prompt:freeOnly?0:p.prompt*1e6,completion:freeOnly?0:p.completion*1e6,request:0}}};
 }
+export function retryDelay(header,attempt,now=Date.now()){
+ const seconds=header==null?NaN:Number(header);
+ const hint=Number.isFinite(seconds)&&seconds>=0?seconds*1000:header?Date.parse(header)-now:NaN;
+ return Math.max(15000*2**attempt,Number.isFinite(hint)?hint:0);
+}
+export function retryable(row){return row.httpStatus===429&&!!row.transportError&&!row.pending&&!row.usage&&row.cost==null;}
 function save(path,data){writeFileSync(path+".tmp",JSON.stringify(data,null,2)+"\n",{mode:0o600});renameSync(path+".tmp",path);}
 async function main(){
  const [model,path="responses.json"]=process.argv.slice(2);
@@ -34,6 +40,8 @@ async function main(){
  if(!key||!model||!Number.isInteger(repeats)||repeats<1||repeats>30||!Number.isSafeInteger(seed)||!Number.isFinite(budget)||budget<0||budget>10||!Number.isInteger(maxTokens)||maxTokens<1||maxTokens>16384||!Number.isInteger(limit)||limit<1||limit>990)throw Error("Invalid configuration or missing API key");
  const timeout=Number(process.env.SXL_TIMEOUT_SECONDS??600),reasoning=process.env.SXL_REASONING??"default";
  if(!Number.isInteger(timeout)||timeout<30||timeout>1800||!["default","off","low","medium","high"].includes(reasoning))throw Error("Invalid timeout or reasoning setting");
+ const interval=Number(process.env.SXL_INTERVAL_SECONDS??10),retries=Number(process.env.SXL_RATE_RETRIES??3);
+ if(!Number.isInteger(interval)||interval<3||interval>300||!Number.isInteger(retries)||retries<0||retries>5)throw Error("Invalid rate-limit settings");
  const headers={Authorization:"Bearer "+key,"Content-Type":"application/json"};
  const catalog=await fetch(base+"/models",{headers,signal:AbortSignal.timeout(30000)});
  if(!catalog.ok)throw Error("Model catalog HTTP "+catalog.status);
@@ -49,7 +57,8 @@ async function main(){
   for(const row of run.responses.filter(x=>x.pending))Object.assign(row,{pending:false,transportError:"Uncertain interrupted request"});
   save(path,run);
  }
- const done=new Set(run.responses.map(x=>x.id+"/"+x.repeat));
+ run.attemptHistory??=[];
+ const done=new Set(run.responses.filter(x=>!retryable(x)).map(x=>x.id+"/"+x.repeat));
  let spent=run.responses.reduce((s,x)=>s+(x.cost??0),0),count=0;
  for(const t of orderTrials(trials,repeats,seed)){
   if(done.has(t.id+"/"+t.repeat))continue;
@@ -57,11 +66,28 @@ async function main(){
   // UTF-8 bytes plus framing allowance is a conservative estimate, not a provider guarantee.
   const reserve=(Buffer.byteLength(t.system+t.user)+1024)*p.prompt+maxTokens*p.completion;
   if(spent+reserve>budget){console.log("Budget estimate reached");break;}
+  const previous=run.responses.find(x=>x.id===t.id&&x.repeat===t.repeat);
+  if(previous){run.attemptHistory.push(previous);run.responses=run.responses.filter(x=>x!==previous);}
   const row={id:t.id,repeat:t.repeat,output:"",pending:true,startedAt:new Date().toISOString()};
   run.responses.push(row);save(path,run);
-  const start=performance.now();count++;
+  const start=performance.now();
+  let attempt=0;
+  for(;;){
+  count++;
   try{
   const response=await fetch(base+"/chat/completions",{method:"POST",headers,body:JSON.stringify(requestBody(t,model,maxTokens,p,budget===0,reasoning)),signal:AbortSignal.timeout(timeout*1000)});
+  if(response.status===429){
+   const delay=retryDelay(response.headers.get("retry-after"),attempt);
+   Object.assign(row,{httpStatus:429,pending:false,transportError:"HTTP 429",retryAfterMs:delay,latencyMs:performance.now()-start});
+   row.rateLimits=Object.fromEntries(["x-ratelimit-limit","x-ratelimit-remaining","x-ratelimit-reset"].map(k=>[k,response.headers.get(k)]).filter(([,v])=>v!==null));
+   save(path,run);
+   if(attempt>=retries||delay>300000||count>=limit){console.log("Rate limited; resume later");return;}
+   console.log("HTTP 429; backing off "+delay+"ms");
+   await sleep(delay);
+   run.attemptHistory.push({...row});
+   delete row.httpStatus;delete row.transportError;delete row.retryAfterMs;delete row.rateLimits;
+   row.pending=true;save(path,run);attempt++;continue;
+  }
   if(!response.ok){row.httpStatus=response.status;save(path,run);throw Error("Request failed; checkpoint requires reconciliation: HTTP "+response.status);}
   const result=await response.json();
   const cost=result.usage?.cost;
@@ -76,7 +102,9 @@ async function main(){
    save(path,run);
    console.log("Free request failed: "+t.id);
   }
-  if(count<limit)await sleep(3200);
+  break;
+  }
+  if(count<limit)await sleep(interval*1000);
  }
  console.log("Checkpoint: "+run.responses.length+"/"+trials.length*repeats);
 }

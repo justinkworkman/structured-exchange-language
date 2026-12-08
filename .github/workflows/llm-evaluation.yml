@@ -21,6 +21,14 @@ on:
         description: Per-request timeout in seconds
         default: '600'
         type: string
+      interval_seconds:
+        description: Delay between requests
+        default: '10'
+        type: string
+      rate_retries:
+        description: Maximum retries per HTTP 429 trial
+        default: '3'
+        type: string
       reasoning:
         description: Reasoning setting (default preserves pilot)
         type: choice
@@ -59,6 +67,8 @@ jobs:
           SXL_REPEATS: ${{ inputs.repeats }}
           SXL_REQUEST_LIMIT: '990'
           SXL_TIMEOUT_SECONDS: ${{ inputs.timeout_seconds }}
+          SXL_INTERVAL_SECONDS: ${{ inputs.interval_seconds }}
+          SXL_RATE_RETRIES: ${{ inputs.rate_retries }}
           SXL_REASONING: ${{ inputs.reasoning }}
         run: |
           mkdir -p evaluation
@@ -76,3 +86,6 @@ jobs:
           name: llm-evaluation
           path: evaluation/
           retention-days: 30
+      - name: Require complete evaluation
+        if: always()
+        run: node -e 'const r=require("./evaluation/report.json"); if(!r.complete){console.error("Incomplete evaluation; resume from artifact");process.exit(1)}'
