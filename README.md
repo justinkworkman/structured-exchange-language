@@ -17,6 +17,15 @@ The TypeScript reference implementation supports JSON-compatible scalar values, 
 
 Tables decode to arrays of objects. ASCII identifier strings may be bare except reserved literals; other strings must be quoted. JSON interoperability is semantic, subject to JavaScript numeric and JSON conversion behavior.
 
+## Official implementations
+
+| Language | Repository | Package | SXL core |
+| --- | --- | --- | --- |
+| TypeScript / JavaScript | [sxl-lang/sxl](https://github.com/sxl-lang/sxl) | [@sxl-lang/core](https://www.npmjs.com/package/@sxl-lang/core) | 0.2 |
+| C# / .NET | [sxl-lang/sxl-dotnet](https://github.com/sxl-lang/sxl-dotnet) | [Sxl.Core 0.1.0](https://www.nuget.org/packages/Sxl.Core/0.1.0) | 0.2 |
+
+Package versions are independent of specification versions. Implementations share the [portable conformance corpus](conformance/README.md). See the [SDK release policy](docs/sdk-release-policy.md).
+
 ## Getting started
 
 Install the [official npm package](https://www.npmjs.com/package/@sxl-lang/core) using Node.js 22 or 24:
@@ -43,7 +52,7 @@ The CLI is available from a built checkout via `node bin/sxl.mjs --help`. Instal
 
 ## Measured results
 
-[Final 0.2 CI run 26](https://github.com/justinkworkman/structured-exchange-language/actions/runs/47888696472) passed 189 extended fidelity comparisons. Across six 1,000-item synthetic fixtures, parsing time fell by 47–66% versus pinned v0.1. SXL 0.2 used fewer cl100k_base tokens than JSON and TOON on all six; agent records used 42.8% fewer than JSON and 11.1% fewer than TOON. Native JSON remains faster; gzip narrows size advantages. Historical real configuration fixtures include a counterexample to universal token savings. No LLM accuracy claims are established. See [methodology and results](docs/benchmark-methodology.md).
+[Final 0.2 CI run 26](https://github.com/sxl-lang/sxl/actions/runs/47888696472) passed 189 extended fidelity comparisons. Across six 1,000-item synthetic fixtures, parsing time fell by 47–66% versus pinned v0.1. SXL 0.2 used fewer cl100k_base tokens than JSON and TOON on all six; agent records used 42.8% fewer than JSON and 11.1% fewer than TOON. Native JSON remains faster; gzip narrows size advantages. Historical real configuration fixtures include a counterexample to universal token savings. No LLM accuracy claims are established. See [methodology and results](docs/benchmark-methodology.md).
 
 ## Repository layout
 
