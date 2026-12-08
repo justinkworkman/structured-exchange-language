@@ -1,0 +1,8 @@
+{
+  budgetUSD:5,
+  repeats:1,
+  seed:42,
+  models:[
+    {id:"vendor/model",budgetUSD:5,maxTokens:4096,reasoning:default}
+  ]
+}
