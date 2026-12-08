@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {validateModel,orderTrials,requestBody} from "../benchmarks/openrouter.mjs";
+import {validateModel,orderTrials,requestBody,retryDelay,retryable} from "../benchmarks/openrouter.mjs";
 test("free guard and explicit model",()=>{
  const m={id:"vendor/model:free",pricing:{prompt:"0",completion:"0"}};
  assert.deepEqual(validateModel(m,true),{prompt:0,completion:0});
@@ -20,4 +20,14 @@ test("reasoning settings are explicit and default remains unchanged",()=>{
  assert.equal(requestBody(t,"m",100,p,true).reasoning,undefined);
  assert.deepEqual(requestBody(t,"m",100,p,true,"off").reasoning,{enabled:false});
  assert.deepEqual(requestBody(t,"m",100,p,true,"low").reasoning,{effort:"low"});
+});
+
+test("rate limit backoff and legacy checkpoint eligibility",()=>{
+ assert.equal(retryDelay(null,0),15000);
+ assert.equal(retryDelay("60",1),60000);
+ assert.equal(retryDelay("Thu, 01 Jan 1970 00:02:00 GMT",0,0),120000);
+ assert.equal(retryDelay("invalid",2),60000);
+ assert.equal(retryable({httpStatus:429,transportError:"HTTP 429",pending:false}),true);
+ assert.equal(retryable({httpStatus:429,transportError:"HTTP 429",cost:0}),false);
+ assert.equal(retryable({httpStatus:500,transportError:"HTTP 500"}),false);
 });
