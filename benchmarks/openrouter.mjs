@@ -23,8 +23,8 @@ export function orderTrials(trials,repeats,seed){
  for(let i=rows.length-1;i>0;i--){state=(Math.imul(state,1664525)+1013904223)>>>0;const j=state%(i+1);[rows[i],rows[j]]=[rows[j],rows[i]];}
  return rows;
 }
-export function requestBody(t,model,maxTokens,p,freeOnly){
- return {model,messages:[{role:"system",content:t.system},{role:"user",content:t.user}],temperature:0,max_tokens:maxTokens,provider:{allow_fallbacks:false,require_parameters:true,max_price:{prompt:freeOnly?0:p.prompt*1e6,completion:freeOnly?0:p.completion*1e6,request:0}}};
+export function requestBody(t,model,maxTokens,p,freeOnly,reasoning="default"){
+ return {...(reasoning==="default"?{}:{reasoning:reasoning==="off"?{enabled:false}:{effort:reasoning}}),model,messages:[{role:"system",content:t.system},{role:"user",content:t.user}],temperature:0,max_tokens:maxTokens,provider:{allow_fallbacks:false,require_parameters:true,max_price:{prompt:freeOnly?0:p.prompt*1e6,completion:freeOnly?0:p.completion*1e6,request:0}}};
 }
 function save(path,data){writeFileSync(path+".tmp",JSON.stringify(data,null,2)+"\n",{mode:0o600});renameSync(path+".tmp",path);}
 async function main(){
@@ -32,6 +32,8 @@ async function main(){
  const key=process.env.OPENROUTER_API_KEY;
  const repeats=Number(process.env.SXL_REPEATS??1),seed=Number(process.env.SXL_SEED??42),budget=Number(process.env.SXL_BUDGET_USD??0),maxTokens=Number(process.env.SXL_MAX_TOKENS??8192),limit=Number(process.env.SXL_REQUEST_LIMIT??33);
  if(!key||!model||!Number.isInteger(repeats)||repeats<1||repeats>30||!Number.isSafeInteger(seed)||!Number.isFinite(budget)||budget<0||budget>10||!Number.isInteger(maxTokens)||maxTokens<1||maxTokens>16384||!Number.isInteger(limit)||limit<1||limit>990)throw Error("Invalid configuration or missing API key");
+ const timeout=Number(process.env.SXL_TIMEOUT_SECONDS??600),reasoning=process.env.SXL_REASONING??"default";
+ if(!Number.isInteger(timeout)||timeout<30||timeout>1800||!["default","off","low","medium","high"].includes(reasoning))throw Error("Invalid timeout or reasoning setting");
  const headers={Authorization:"Bearer "+key,"Content-Type":"application/json"};
  const catalog=await fetch(base+"/models",{headers,signal:AbortSignal.timeout(30000)});
  if(!catalog.ok)throw Error("Model catalog HTTP "+catalog.status);
@@ -39,10 +41,14 @@ async function main(){
  const p=validateModel(entry,budget===0);
  if(Object.entries(p).some(([k,v])=>!["prompt","completion"].includes(k)&&v!==0))throw Error("Unsupported additional pricing");
  const trials=buildTrials(),suiteHash=createHash("sha256").update(JSON.stringify(trials)).digest("hex");
- const settings={temperature:0,orderSeed:seed,maxTokens,budget,pricing:p};
+ const settings={temperature:0,orderSeed:seed,maxTokens,budget,pricing:p,...(reasoning==="default"?{}:{reasoning})};
  const run=existsSync(path)?JSON.parse(readFileSync(path,"utf8")):{suiteHash,model,repeats,settings,responses:[],startedAt:new Date().toISOString()};
  if(run.suiteHash!==suiteHash||run.model!==model||run.repeats!==repeats||JSON.stringify(run.settings)!==JSON.stringify(settings))throw Error("Checkpoint configuration mismatch");
- if(run.responses.some(x=>x.pending))throw Error("Uncertain prior request; reconcile checkpoint manually before resuming");
+ if(run.responses.some(x=>x.pending)){
+  if(budget!==0)throw Error("Uncertain paid request; reconcile checkpoint manually");
+  for(const row of run.responses.filter(x=>x.pending))Object.assign(row,{pending:false,transportError:"Uncertain interrupted request"});
+  save(path,run);
+ }
  const done=new Set(run.responses.map(x=>x.id+"/"+x.repeat));
  let spent=run.responses.reduce((s,x)=>s+(x.cost??0),0),count=0;
  for(const t of orderTrials(trials,repeats,seed)){
@@ -54,7 +60,8 @@ async function main(){
   const row={id:t.id,repeat:t.repeat,output:"",pending:true,startedAt:new Date().toISOString()};
   run.responses.push(row);save(path,run);
   const start=performance.now();count++;
-  const response=await fetch(base+"/chat/completions",{method:"POST",headers,body:JSON.stringify(requestBody(t,model,maxTokens,p,budget===0)),signal:AbortSignal.timeout(180000)});
+  try{
+  const response=await fetch(base+"/chat/completions",{method:"POST",headers,body:JSON.stringify(requestBody(t,model,maxTokens,p,budget===0,reasoning)),signal:AbortSignal.timeout(timeout*1000)});
   if(!response.ok){row.httpStatus=response.status;save(path,run);throw Error("Request failed; checkpoint requires reconciliation: HTTP "+response.status);}
   const result=await response.json();
   const cost=result.usage?.cost;
@@ -63,6 +70,12 @@ async function main(){
   spent+=cost;save(path,run);
   if(result.model!==model||spent>budget)throw Error("Model mismatch or budget exceeded; stopped");
   console.log("Completed "+run.responses.length+"/"+trials.length*repeats+"; reported cost $"+spent.toFixed(6));
+  }catch(e){
+   if(budget!==0||!row.pending)throw e;
+   Object.assign(row,{pending:false,transportError:String(e.message),latencyMs:performance.now()-start});
+   save(path,run);
+   console.log("Free request failed: "+t.id);
+  }
   if(count<limit)await sleep(3200);
  }
  console.log("Checkpoint: "+run.responses.length+"/"+trials.length*repeats);
