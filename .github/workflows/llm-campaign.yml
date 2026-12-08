@@ -1,0 +1,57 @@
+name: LLM campaign
+on:
+  workflow_dispatch:
+    inputs:
+      config:
+        description: SXL campaign configuration (exact model IDs)
+        required: true
+        type: string
+      execute:
+        description: Enable paid inference (false = catalog-only plan)
+        type: boolean
+        default: false
+      resume_run:
+        description: Previous campaign workflow run ID
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: llm-evaluation
+  cancel-in-progress: false
+jobs:
+  campaign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - uses: actions/download-artifact@v4
+        if: inputs.resume_run != ''
+        with:
+          name: llm-campaign
+          path: evaluation-campaign
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
+      - name: Plan or execute campaign
+        env:
+          CONFIG: ${{ inputs.config }}
+          EXECUTE: ${{ inputs.execute }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          printf '%s' "$CONFIG" > campaign.sxl
+          if test "$EXECUTE" = true; then
+            node benchmarks/campaign.mjs run campaign.sxl
+          else
+            node benchmarks/campaign.mjs plan campaign.sxl
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: llm-campaign
+          path: evaluation-campaign/
+          retention-days: 30
