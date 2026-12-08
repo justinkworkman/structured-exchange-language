@@ -116,3 +116,7 @@ MessagePack (@msgpack/msgpack 3.1.2), CBOR (cbor-x 1.6.0, records and structured
 | agent-1000 | toon | 48944 | 2893 | 18016 | 17682 | 1.5079 | 3.2455 |
 
 Binary token counts use Base64. SXL is smaller than both binary formats on uniform, text and agent fixtures; MessagePack is smaller on sparse, nested and mixed. On agent data SXL saves 42.8% of JSON tokens but decodes slower than JSON, MessagePack and CBOR. Gzip narrows size differences. CBOR uses the selected cbor-x configuration, not every possible CBOR encoding; native acceleration may affect timing. TOML coverage is limited by root shape. These results do not establish model comprehension, universal superiority or memory efficiency.
+
+## LLM pilot results (separate from serialization benchmarks)
+
+See [the measured Nemotron Ultra pilot](llm-evaluation.md#measured-pilot-nemotron-3-ultra-2026-12-08) for actual API usage, strict accuracy and latency across 33 matched trials. Offline serialization token counts above exclude prompt overhead and are not directly comparable with API usage. The pilot is a single model and repetition, not evidence of universal superiority.
