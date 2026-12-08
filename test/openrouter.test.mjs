@@ -14,3 +14,10 @@ test("seeded order covers every trial and repeat",()=>{
  const t=[{id:"a"},{id:"b"},{id:"c"}];const a=orderTrials(t,3,42);
  assert.deepEqual(a,orderTrials(t,3,42));assert.equal(new Set(a.map(x=>x.id+"/"+x.repeat)).size,9);
 });
+
+test("reasoning settings are explicit and default remains unchanged",()=>{
+ const t={system:"s",user:"u"},p={prompt:0,completion:0};
+ assert.equal(requestBody(t,"m",100,p,true).reasoning,undefined);
+ assert.deepEqual(requestBody(t,"m",100,p,true,"off").reasoning,{enabled:false});
+ assert.deepEqual(requestBody(t,"m",100,p,true,"low").reasoning,{effort:"low"});
+});

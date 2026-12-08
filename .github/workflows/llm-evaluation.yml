@@ -14,8 +14,21 @@ on:
         description: Repeats per trial (1-30)
         default: '1'
         type: string
+      resume_run:
+        description: Previous workflow run ID (optional)
+        type: string
+      timeout_seconds:
+        description: Per-request timeout in seconds
+        default: '600'
+        type: string
+      reasoning:
+        description: Reasoning setting (default preserves pilot)
+        type: choice
+        options: [default, 'off', low, medium, high]
+        default: default
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: llm-evaluation
   cancel-in-progress: false
@@ -30,6 +43,14 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm test
+      - name: Restore checkpoint
+        if: inputs.resume_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: llm-evaluation
+          path: evaluation
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
       - name: Run OpenRouter evaluation
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -37,11 +58,18 @@ jobs:
           SXL_BUDGET_USD: ${{ inputs.budget }}
           SXL_REPEATS: ${{ inputs.repeats }}
           SXL_REQUEST_LIMIT: '990'
+          SXL_TIMEOUT_SECONDS: ${{ inputs.timeout_seconds }}
+          SXL_REASONING: ${{ inputs.reasoning }}
         run: |
           mkdir -p evaluation
           node benchmarks/llm.mjs export evaluation/prompts.json
           node benchmarks/openrouter.mjs "$SXL_MODEL" evaluation/responses.json
-          node benchmarks/llm.mjs score evaluation/responses.json evaluation/report.json
+      - name: Score available results
+        if: always()
+        run: |
+          if test -f evaluation/responses.json; then
+            node benchmarks/llm.mjs score-partial evaluation/responses.json evaluation/report.json
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

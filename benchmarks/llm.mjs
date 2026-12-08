@@ -35,7 +35,7 @@ export function evaluate(trials,responses){
   const t=byId.get(response.id);
   if(!t||!Number.isInteger(response.repeat)||response.repeat<0||typeof response.output!=="string")throw Error("Invalid response record");
   const key=response.id+"/"+response.repeat;if(seen.has(key))throw Error("Duplicate response "+key);seen.add(key);
-  rows.push({id:t.id,kind:t.kind,format:t.format,repeat:response.repeat,...score(t,response.output)});
+  rows.push({id:t.id,kind:t.kind,format:t.format,repeat:response.repeat,status:response.pending?"pending":response.transportError?"transport-error":"completed",...(response.pending||response.transportError?{syntax:null,exact:null}:score(t,response.output)),usage:response.usage??null,cost:response.cost??null,latencyMs:response.latencyMs??null});
  }
  return rows;
 }
@@ -47,17 +47,20 @@ function main(){
   const encoders=["cl100k_base","o200k_base"].map(n=>[n,getEncoding(n)]);
   const prompts=trials.map(({expected,...t})=>({...t,tokens:Object.fromEntries(encoders.map(([n,e])=>[n,e.encode(t.system,[],[]).length+e.encode(t.user,[],[]).length]))}));
   writeFileSync(path,JSON.stringify({suiteHash:hash,prompts},null,2)+"\n");
- }else if(command==="score"){
+ }else if((command==="score"||command==="score-partial")){
   const input=JSON.parse(readFileSync(path,"utf8"));
   if(input.suiteHash!==hash||typeof input.model!=="string"||!input.model.trim()||!Number.isInteger(input.repeats)||input.repeats<1)throw Error("Invalid run metadata or suite hash");
   const rows=evaluate(trials,input.responses);
-  if(rows.length!==trials.length*input.repeats||rows.some(r=>r.repeat>=input.repeats))throw Error("Incomplete run");
+  if(rows.some(r=>r.repeat>=input.repeats)||(command==="score"&&(rows.length!==trials.length*input.repeats||rows.some(r=>r.status!=="completed"))))throw Error("Incomplete run");
   const summary=[];
   for(const format of Object.keys(formats))for(const kind of ["comprehension","generation"]){
    const group=rows.filter(r=>r.format===format&&r.kind===kind);
-   summary.push({format,kind,total:group.length,syntax:group.filter(r=>r.syntax).length,exact:group.filter(r=>r.exact).length});
+   summary.push({format,kind,expected:trials.filter(t=>t.format===format&&t.kind===kind).length*input.repeats,total:group.length,completed:group.filter(r=>r.status==="completed").length,syntax:group.filter(r=>r.syntax).length,exact:group.filter(r=>r.exact).length});
   }
-  writeFileSync(outputPath,JSON.stringify({suiteHash:hash,model:input.model,repeats:input.repeats,settings:input.settings??null,summary,rows},null,2)+"\n");
+  const matched=rows.filter(r=>r.status==="completed"&&Object.keys(formats).every(f=>rows.some(q=>q.id===r.id.split("/")[0]+"/"+f&&q.repeat===r.repeat&&q.status==="completed")));
+  const usage={input:0,completion:0,reasoning:0,reportedCost:0};
+  for(const r of rows){usage.input+=r.usage?.prompt_tokens??0;usage.completion+=r.usage?.completion_tokens??0;usage.reasoning+=r.usage?.completion_tokens_details?.reasoning_tokens??0;usage.reportedCost+=r.cost??0;}
+  writeFileSync(outputPath,JSON.stringify({complete:rows.length===trials.length*input.repeats&&rows.every(r=>r.status==="completed"),expectedTrials:trials.length*input.repeats,usage,matched, suiteHash:hash,model:input.model,repeats:input.repeats,settings:input.settings??null,summary,rows},null,2)+"\n");
  }else throw Error("Usage: node benchmarks/llm.mjs export prompts.json | score responses.json report.json");
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main();

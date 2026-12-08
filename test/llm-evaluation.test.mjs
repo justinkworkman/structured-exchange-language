@@ -14,3 +14,9 @@ test("strict scoring rejects wrong answers and duplicate responses",()=>{
  const t=buildTrials();assert.deepEqual(score(t[0],"null"),{syntax:true,exact:false});assert.deepEqual(score(t[0],"not JSON"),{syntax:false,exact:false});
  const r={id:t[0].id,repeat:0,output:"null"};assert.throws(()=>evaluate(t,[r,r]));assert.throws(()=>evaluate(t,[{...r,id:"unknown"}]));
 });
+
+test("transport errors are not model accuracy failures",()=>{
+ const t=buildTrials()[0];
+ const [r]=evaluate([t],[{id:t.id,repeat:0,output:"",transportError:"timeout"}]);
+ assert.equal(r.status,"transport-error");assert.equal(r.exact,null);assert.equal(r.syntax,null);
+});
