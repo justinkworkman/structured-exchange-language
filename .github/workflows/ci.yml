@@ -83,3 +83,21 @@ jobs:
           tar -xzf "$RUNNER_TEMP/sxl-packed/"*.tgz -C "$RUNNER_TEMP/sxl-packed"
           cp test/browser{.html,-smoke.mjs} "$RUNNER_TEMP/sxl-browser/"
           node "$RUNNER_TEMP/sxl-browser/browser-smoke.mjs" "$RUNNER_TEMP/sxl-packed/package"
+  dotnet:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet build dotnet/Sxl.slnx --configuration Release
+      - run: dotnet run --project dotnet/Sxl.Core.Tests/Sxl.Core.Tests.csproj --configuration Release -- conformance/core-0.2.json
+      - run: dotnet pack dotnet/Sxl.Core/Sxl.Core.csproj --configuration Release --no-build --output artifacts/nuget
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: sxl-core-nuget
+          path: artifacts/nuget/*
