@@ -26,3 +26,5 @@ test("checkpoint recovery skips completed requests and rejects ambiguous request
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test("pricing rejects unsupported charges",()=>assert.throws(()=>price({pricing:{prompt:0,completion:0,request:1}}),/Unsupported/));
+
+test("unused modality prices do not block text-only requests",()=>assert.deepEqual(price({pricing:{prompt:"0.000001",completion:"0.000002",web_search:"0.01",image:"0.02",audio:"0.03",input_cache_read:"0.0000001"}}),{prompt:0.000001,completion:0.000002}));
