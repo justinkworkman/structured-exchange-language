@@ -120,7 +120,7 @@ class Parser {
   }
   parse(): Value { const v = this.value(0); this.ws(); if (this.i !== this.s.length) this.fail("Unexpected input"); return v; }
 }
-export function parse(s: string, options: ParseOptions = {}): Value { const b=new Budget(policy(options.limits)); b.check("maxInputBytes",utf8(s)); return new Parser(s,b).parse(); }
+export function parse(s: string, options: ParseOptions = {}): Value { const b=new Budget(policy(options.limits)); b.check("maxInputBytes",s.length); b.check("maxInputBytes",utf8(s)); return new Parser(s,b).parse(); }
 const key = (k: string) => ident.test(k) ? k : JSON.stringify(k);
 function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
 export function stringify(v: Value, options: boolean | StringifyOptions = true): string {
@@ -142,11 +142,13 @@ export function stringify(v: Value, options: boolean | StringifyOptions = true):
     try {
       if(Array.isArray(x)){
         b.check("maxArrayElements",x.length);
+        for(let i=0;i<x.length;i++)if(!Object.hasOwn(x,i))throw new TypeError("Sparse array");
         const first=x[0];
         if(tables&&record(first)){
           const keys=Object.keys(first);
           b.check("maxObjectMembers",keys.length);
-          if(keys.length&&x.every(r=>record(r)&&JSON.stringify(Object.keys(r))===JSON.stringify(keys))){
+          const signature=JSON.stringify(keys);
+          if(keys.length&&x.every(r=>record(r)&&JSON.stringify(Object.keys(r))===signature)){
             b.check("maxTableColumns",keys.length);b.check("maxTableRows",x.length);
             write("@table(");keys.forEach((k,i)=>{if(i)write(",");emitKey(k);});write(")[\n");
             for(let i=0;i<x.length;i++){
