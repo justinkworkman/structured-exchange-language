@@ -14,19 +14,34 @@ function policy(options?: ResourceLimits): Record<LimitName,number> {
   }
   return result;
 }
+// ASCII fast path avoid a JS loop over common payloads.
+const nonAscii = /[^\x00-\x7f]/;
 function utf8(s:string):number {
-  let n=0;
-  for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);if(c<128)n++;else if(c<2048)n+=2;else if(c>=0xd800&&c<=0xdbff&&s.charCodeAt(i+1)>=0xdc00&&s.charCodeAt(i+1)<=0xdfff){n+=4;i++;}else n+=3;}
+  if (!nonAscii.test(s)) return s.length;
+  let n=s.length;
+  for(let i=0;i<s.length;i++){
+    const c=s.charCodeAt(i);
+    if(c<128)continue;
+    if(c<2048)n++;
+    else if(c>=0xd800&&c<=0xdbff&&s.charCodeAt(i+1)>=0xdc00&&s.charCodeAt(i+1)<=0xdfff){n+=2;i++;}
+    else n+=2;
+  }
   return n;
 }
 class Budget {
   private nodes=0;
   private bytes=0;
-  constructor(private readonly limits:Record<LimitName,number>){}
+  private readonly maxDepth:number;
+  private readonly maxNodes:number;
+  private readonly maxStringLength:number;
+  private readonly maxOutputBytes:number;
+  constructor(private readonly limits:Record<LimitName,number>){
+    this.maxDepth=limits.maxDepth;this.maxNodes=limits.maxNodes;this.maxStringLength=limits.maxStringLength;this.maxOutputBytes=limits.maxOutputBytes;
+  }
   check(k:LimitName,n:number):void {if(n>this.limits[k])throw new ResourceLimitError(k);}
-  node(depth:number):void {this.check("maxDepth",depth);this.check("maxNodes",++this.nodes);}
-  string(s:string):string {this.check("maxStringLength",s.length);return s;}
-  output(s:string):string {this.bytes+=utf8(s);this.check("maxOutputBytes",this.bytes);return s;}
+  node(depth:number):void {if(depth>this.maxDepth)throw new ResourceLimitError("maxDepth");if(++this.nodes>this.maxNodes)throw new ResourceLimitError("maxNodes");}
+  string(s:string):string {if(s.length>this.maxStringLength)throw new ResourceLimitError("maxStringLength");return s;}
+  output(s:string):string {this.bytes+=utf8(s);if(this.bytes>this.maxOutputBytes)throw new ResourceLimitError("maxOutputBytes");return s;}
 }
 export type Value = null | boolean | number | string | Value[] | { [key: string]: Value };
 const ident = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -120,7 +135,7 @@ class Parser {
   }
   parse(): Value { const v = this.value(0); this.ws(); if (this.i !== this.s.length) this.fail("Unexpected input"); return v; }
 }
-export function parse(s: string, options: ParseOptions = {}): Value { const b=new Budget(policy(options.limits)); b.check("maxInputBytes",s.length); b.check("maxInputBytes",utf8(s)); return new Parser(s,b).parse(); }
+export function parse(s: string, options: ParseOptions = {}): Value { const limits=policy(options.limits); const b=new Budget(limits); b.check("maxInputBytes",s.length); if(s.length>Math.floor(limits.maxInputBytes/3))b.check("maxInputBytes",utf8(s)); return new Parser(s,b).parse(); }
 const key = (k: string) => ident.test(k) ? k : JSON.stringify(k);
 function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
 export function stringify(v: Value, options: boolean | StringifyOptions = true): string {
