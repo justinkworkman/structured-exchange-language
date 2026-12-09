@@ -62,7 +62,7 @@ class Parser {
     this.ws();
     const m = this.match(this.quoted);
     if (m === undefined) this.fail("Invalid string");
-    return m.includes("\\") ? JSON.parse(m) : m.slice(1,-1);
+    return this.budget.string(m.includes("\\") ? JSON.parse(m) : m.slice(1,-1));
   }
   private key(): string {
     this.ws(); if (this.s[this.i] === '"') return this.string();
