@@ -17,7 +17,7 @@ on:
       profile:
         description: Instruction profile (minimal preserves baseline)
         type: choice
-        options: [minimal, none, rules, examples]
+        options: [minimal, none, rules, examples, task-aware, task-aware-examples, exchange]
         default: minimal
       execute:
         description: Enable inference using independently capped pilot key
@@ -54,9 +54,9 @@ jobs:
         run: node benchmarks/promptfoo-wire-smoke.mjs "$RUNNER_TEMP/promptfoo/node_modules/.bin/promptfoo"
       - name: Instruction profile offline smoke
         run: |
-          node benchmarks/instruction-profiles.mjs offline offline examples pilot/profile-config.json
+          node benchmarks/instruction-profiles.mjs offline offline task-aware pilot/profile-config.json
           "$RUNNER_TEMP/promptfoo/node_modules/.bin/promptfoo" eval -c pilot/profile-config.json -o pilot/profile-raw.json --no-cache
-          node benchmarks/instruction-profiles.mjs report offline examples pilot/profile-raw.json pilot/profile-report.json
+          node benchmarks/instruction-profiles.mjs report offline task-aware pilot/profile-raw.json pilot/profile-report.json
       - name: Commercial pilot
         if: github.event_name == 'workflow_dispatch' && inputs.execute && github.ref == 'refs/heads/main'
         env:
