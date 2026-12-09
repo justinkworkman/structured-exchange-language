@@ -9,9 +9,9 @@ export function price(entry){
  const p=entry?.pricing;
  if(!p||p.prompt==null||p.completion==null)throw Error("Missing pricing");
  for(const [k,v] of Object.entries(p)){
-  if(v===null||v===""||!Number.isFinite(Number(v))||Number(v)<0||(!["prompt","completion"].includes(k)&&Number(v)!==0))throw Error("Unsupported pricing: "+k);
+  if(v===null||v===""||!Number.isFinite(Number(v))||Number(v)<0||(!["prompt","completion","web_search","image","audio","input_cache_read"].includes(k)&&Number(v)!==0))throw Error("Unsupported pricing: "+k);
  }
- return {prompt:Number(p.prompt),completion:Number(p.completion)};
+ return {prompt:Math.max(Number(p.prompt),Number(p.input_cache_read??0)),completion:Number(p.completion)};
 }
 export function reserve(t,p){return (Buffer.byteLength(t.system+t.user)+1024)*p.prompt+maxTokens*p.completion;}
 export async function run({suite,dir,budget=2,resume=false,execute=false,request=fetch,key=process.env.OPENROUTER_API_KEY,commit=process.env.GITHUB_SHA??null}){
@@ -41,7 +41,7 @@ export async function run({suite,dir,budget=2,resume=false,execute=false,request
   if(spent+reserve(t,p)>budget)throw Error("Budget reserve exceeded");
   const row={id,model,pending:true};state.rows.push(row);save(state);
   const start=Date.now();
-  const response=await request(base+"/chat/completions",{method:"POST",headers,signal:AbortSignal.timeout(600000),body:JSON.stringify({model,messages:[{role:"system",content:t.system},{role:"user",content:t.user}],max_tokens:maxTokens,temperature:0,provider:{allow_fallbacks:false,max_price:{prompt:p.prompt*1e6,completion:p.completion*1e6,request:0}}})});
+  const response=await request(base+"/chat/completions",{method:"POST",headers,signal:AbortSignal.timeout(600000),body:JSON.stringify({model,messages:[{role:"system",content:t.system},{role:"user",content:t.user}],max_tokens:maxTokens,plugins:[{id:"web",enabled:false}],provider:{allow_fallbacks:false,max_price:{prompt:p.prompt*1e6,completion:p.completion*1e6,request:0}}})});
   if(!response.ok)throw Error("HTTP "+response.status+"; pending request requires reconciliation");
   const result=await response.json(),output=result.choices?.[0]?.message?.content,cost=result.usage?.cost;
   if(result.model!==model||typeof output!=="string"||!Number.isFinite(cost)||cost<0)throw Error("Unverified response or billing");
