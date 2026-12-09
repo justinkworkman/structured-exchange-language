@@ -1,0 +1,63 @@
+name: Large context comprehension pilot
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/context-pilot.mjs'
+      - 'test/context-pilot.test.mjs'
+      - '.github/workflows/context-pilot.yml'
+  workflow_dispatch:
+    inputs:
+      execute:
+        type: boolean
+        default: false
+        description: Enable paid inference using independently capped key
+      budget:
+        type: string
+        default: '2'
+        description: Maximum estimated USD budget (external cap required)
+      resume_run:
+        type: string
+        default: ''
+        description: Previous run ID, same commit and budget
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: llm-evaluation
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: node --test test/context-pilot.test.mjs
+      - name: Restore checkpoint
+        if: github.event_name == 'workflow_dispatch' && inputs.execute && inputs.resume_run != '' && github.ref == 'refs/heads/main'
+        uses: actions/download-artifact@v4
+        with:
+          name: context-pilot
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
+          path: pilot
+      - name: Plan or execute
+        env:
+          EXECUTE: ${{ github.event_name == 'workflow_dispatch' && inputs.execute && github.ref == 'refs/heads/main' }}
+          BUDGET: ${{ inputs.budget || '2' }}
+          RESUME_RUN: ${{ inputs.resume_run }}
+          OPENROUTER_API_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.execute && github.ref == 'refs/heads/main' && secrets.OPENROUTER_PILOT_KEY || '' }}
+        run: |
+          resume=false
+          if [ "$EXECUTE" = true ] && [ -n "$RESUME_RUN" ]; then resume=true; fi
+          node benchmarks/context-pilot.mjs pilot "$BUDGET" "$EXECUTE" "$resume"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: context-pilot
+          path: pilot/
+          retention-days: 90
