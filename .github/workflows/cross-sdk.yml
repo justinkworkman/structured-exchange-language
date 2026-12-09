@@ -26,6 +26,7 @@ jobs:
           path: dotnet-sdk
           persist-credentials: false
       - run: dotnet run --project dotnet-sdk/Sxl.Core.Tests --configuration Release -- "$PWD/differential.json"
+      - run: dotnet run --project conformance/dotnet-probe --configuration Release -- "$PWD/differential.json" "$PWD/dotnet-output.jsonl"
       - uses: actions/checkout@v4
         with:
           repository: sxl-lang/sxl-powershell
@@ -37,8 +38,14 @@ jobs:
         run: |
           ./scripts/Build-Module.ps1
           ./tests/Smoke.Tests.ps1 -CorpusPath ../differential.json
+      - shell: pwsh
+        run: ./conformance/powershell-probe.ps1 -Corpus differential.json -Output powershell-output.jsonl -Manifest ./powershell-sdk/artifacts/SXL/SXL.psd1
+      - run: node conformance/verify-differential.mjs differential.json dotnet-output.jsonl powershell-output.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: differential-corpus
-          path: differential.json
+          path: |
+            differential.json
+            dotnet-output.jsonl
+            powershell-output.jsonl
