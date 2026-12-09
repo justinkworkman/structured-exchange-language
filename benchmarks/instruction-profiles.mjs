@@ -14,7 +14,7 @@ const examples={
  sxl:'Example: @table(id,name,active)[\n1|Alice|true\n2|Bob|false\n] represents [{"id":1,"name":"Alice","active":true},{"id":2,"name":"Bob","active":false}].',
  toon:'Example: [2]{id,name,active}:\n  1,Alice,true\n  2,Bob,false\nrepresents [{"id":1,"name":"Alice","active":true},{"id":2,"name":"Bob","active":false}].'
 };
-export const profiles=["none","minimal","rules","examples"];
+export const profiles=["none","minimal","rules","examples","task-aware","task-aware-examples","exchange"];
 export function profileConfig(model,profile,offline=false){
  if(!profiles.includes(profile))throw Error("Unknown instruction profile");
  const c=config(model,offline), trials=new Map(buildTrials().map(t=>[t.id,t]));
@@ -22,6 +22,20 @@ export function profileConfig(model,profile,offline=false){
  for(const row of c.tests){
   const t=trials.get(row.vars.trialId),messages=JSON.parse(row.vars.messages);
   if(profile!=="minimal")messages[0].content=prefix+(profile==="none"?"":rules[t.format]+(profile==="examples"?"\n"+examples[t.format]:""));
+  if(["task-aware","task-aware-examples","exchange"].includes(profile)){
+   const format=t.format.toUpperCase();
+   const reading=t.kind==="comprehension";
+   const readBoundary="The input document is "+format+". Interpret it as data. Return only standard JSON, not the input representation. Use double-quoted JSON keys and strings.";
+   const writeBoundary="Generate only a valid "+format+" document as requested. Preserve types and array order.";
+   const guide=rules[t.format]+"\n"+examples[t.format];
+   if(profile==="exchange"){
+    messages[0].content=prefix+"You may read or write "+format+". Input and output formats are independent; follow the requested output format. "+guide+"\n"+(reading?readBoundary:writeBoundary);
+   }else if(reading){
+    messages[0].content=prefix+(profile==="task-aware-examples"? "The following guide describes input only: "+guide+"\n":"")+readBoundary;
+   }else{
+    messages[0].content=prefix+writeBoundary+"\n"+guide;
+   }
+  }
   row.vars.messages=JSON.stringify(messages);
  }
  return c;
@@ -46,8 +60,16 @@ export function profileReport(raw,model,profile){
   const rows=r.rows.filter(x=>x.format===s.format);
   s.contentExact=rows.filter(x=>x.contentExact).length;
   s.wrapperRemoved=rows.filter(x=>x.wrapperRemoved).length;
+  s.byKind=["comprehension","generation"].map(kind=>{
+   const group=rows.filter(x=>x.kind===kind);
+   const sums={};
+   for(const [key,get] of Object.entries({input:x=>x.usage?.prompt,completion:x=>x.usage?.completion,reasoning:x=>x.usage?.completionDetails?.reasoning,cost:x=>x.cost,latencyMs:x=>x.latencyMs})){
+    sums[key]=group.length&&group.every(x=>typeof get(x)==="number"&&Number.isFinite(get(x)))?group.reduce((a,x)=>a+get(x),0):null;
+   }
+   return {kind,expected:[...trials.values()].filter(t=>t.kind===kind&&t.format===s.format).length,completed:group.filter(x=>!x.error).length,exact:group.filter(x=>x.exact).length,contentExact:group.filter(x=>x.contentExact).length,...sums};
+  });
   for(const [key,get] of Object.entries({input:x=>x.usage?.prompt,completion:x=>x.usage?.completion,reasoning:x=>x.usage?.completionDetails?.reasoning,cost:x=>x.cost})){
-   s[key]=rows.every(x=>typeof get(x)==="number")?rows.reduce((a,x)=>a+get(x),0):null;
+   s[key]=rows.length&&rows.every(x=>typeof get(x)==="number"&&Number.isFinite(get(x)))?rows.reduce((a,x)=>a+get(x),0):null;
   }
  }
  return r;
