@@ -1,0 +1,5 @@
+# Campaign recovery
+
+Use cell_limit 3, 9 or 27 to bound each dispatch. A successful batch may be incomplete; inspect aggregate.json complete and completedCells. To continue, dispatch on the same commit with identical models, repeats and budget and the preceding run ID in resume_run. The restored manifest and configs must match exactly. Completed raw reports are rescored and their costs counted before any new inference. Incomplete or ambiguous cells stop recovery; never blindly replay them. An independent key cap remains required.
+
+Each batch uploads its accumulated artifacts, including prior cells. This limits exposure to runner loss to the current batch, not the entire campaign. Upload is still end-of-job; abrupt runner loss may lose the current batch. No automatic dispatch, parallelism or per-request checkpointing. Resume across commits is intentionally rejected. Keep the same commit until the campaign completes. A budget stop cannot be overridden by changing the manifest. Existing completed campaigns need not be rerun.

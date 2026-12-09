@@ -1,6 +1,6 @@
 import {profileConfig,profileReport} from "./instruction-profiles.mjs";
 import {buildTrials} from "./llm.mjs";
-import {readFileSync,writeFileSync,mkdirSync,existsSync} from "node:fs";
+import {readFileSync,writeFileSync,mkdirSync,existsSync,renameSync} from "node:fs";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {pathToFileURL} from "node:url";
@@ -38,20 +38,34 @@ export function aggregate(cells,reports){
  }
  return {complete:cells.every(c=>reports[c.id]?.complete===true),plannedCells:cells.length,completedCells:cells.filter(c=>reports[c.id]?.complete).length,groups,matched};
 }
-export function run({models,repeats,seed,budget,execute,dir,cli}){
+export function run({models,repeats,seed,budget,execute,dir,cli,resume=false,limit=27}){
  const cells=plan(models,repeats,seed);
  if(!Number.isFinite(budget)||budget<=0||budget>10)throw Error("Budget must be >0 and <=10 USD");
  if(execute&&(!process.env.OPENROUTER_API_KEY||!cli))throw Error("Capped key and Promptfoo executable required");
  mkdirSync(dir,{recursive:true});const manifest=join(dir,"manifest.json");
- if(existsSync(manifest))throw Error("Output directory already used; do not replay paid cells");
- const save=(name,data)=>writeFileSync(join(dir,name),JSON.stringify(data,null,2));
- save("manifest.json",{models,repeats,seed,budget,execute,cells,requests:cells.length*buildTrials().length,commit:process.env.GITHUB_SHA??null});
+ if(!Number.isInteger(limit)||limit<1||limit>27)throw Error("Invalid cell limit");
+ const save=(name,data)=>{const p=join(dir,name);writeFileSync(p+".tmp",JSON.stringify(data,null,2));renameSync(p+".tmp",p);};
+ const expected={models,repeats,seed,budget,execute,cells,requests:cells.length*buildTrials().length,commit:process.env.GITHUB_SHA??null};
+ if(existsSync(manifest)){if(!resume||JSON.stringify(JSON.parse(readFileSync(manifest,"utf8")))!==JSON.stringify(expected))throw Error("Resume manifest mismatch");}else{if(resume)throw Error("Missing resume manifest");save("manifest.json",expected);}
  if(!execute)return;
  const reports={};let spent=0;
  try{
   for(const c of cells){
+   const folder=join(dir,c.id);
+   if(!existsSync(folder))continue;
+   if(!existsSync(join(folder,"raw.json"))||!existsSync(join(folder,"config.json")))throw Error("Ambiguous interrupted cell: "+c.id);
+   const cfg=profileConfig(c.model,c.profile);
+   if(JSON.stringify(JSON.parse(readFileSync(join(folder,"config.json"),"utf8")))!==JSON.stringify(cfg))throw Error("Resume config mismatch: "+c.id);
+   const report=profileReport(JSON.parse(readFileSync(join(folder,"raw.json"),"utf8")),c.model,c.profile);
+   if(!report.complete||!Number.isFinite(report.reportedCost)||report.reportedCost<0)throw Error("Incomplete or unknown billing: "+c.id);
+   reports[c.id]=report;spent+=report.reportedCost;
+  }
+  let started=0;
+  for(const c of cells){
+   if(reports[c.id])continue;
+   if(started>=limit)break;
    if(spent>=budget)throw Error("Reported spending threshold reached");
-   const folder=join(dir,c.id);mkdirSync(folder);
+   const folder=join(dir,c.id);mkdirSync(folder);started++;
    const cfg=profileConfig(c.model,c.profile);writeFileSync(join(folder,"config.json"),JSON.stringify(cfg,null,2));
    writeFileSync(join(folder,"started.json"),JSON.stringify(c));
    const result=spawnSync(cli,["eval","-c",join(folder,"config.json"),"-o",join(folder,"raw.json"),"--no-cache"],{stdio:"inherit",timeout:6600000});
@@ -66,7 +80,7 @@ export function run({models,repeats,seed,budget,execute,dir,cli}){
  }finally{save("aggregate.json",{...aggregate(cells,reports),reportedCost:spent});}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const [models,repeats,seed,budget,execute,dir,cli]=process.argv.slice(2);
+ const [models,repeats,seed,budget,execute,dir,cli,resume="false",limit="27"]=process.argv.slice(2);
  if(!["true","false"].includes(execute))throw Error("Explicit execute flag required");
- run({models:models.split(",").map(s=>s.trim()),repeats:Number(repeats),seed:Number(seed),budget:Number(budget),execute:execute==="true",dir,cli});
+ run({models:models.split(",").map(s=>s.trim()),repeats:Number(repeats),seed:Number(seed),budget:Number(budget),execute:execute==="true",dir,cli,resume:resume==="true",limit:Number(limit)});
 }
