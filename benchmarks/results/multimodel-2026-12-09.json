@@ -1,0 +1,123 @@
+{
+  "run": 48326090383,
+  "artifact": 16305709093,
+  "sha256": "a23246c671c180ef232cf86d46d0e5321d613587940307468c505b962c949afc",
+  "commit": "6a1a34e34f3938dfe2bbaf2576a8021b066dcb07",
+  "suiteHash": "befacfff4de2e3cabfdd8be1e0fe64421335d2daa51a034b95dbc86a45d49f91",
+  "seed": 42,
+  "repeats": 3,
+  "requests": 891,
+  "columns": [
+    "model",
+    "format",
+    "completed",
+    "exact",
+    "contentExact",
+    "input",
+    "completion",
+    "cost",
+    "wrapperRemoved"
+  ],
+  "rows": [
+    [
+      "anthropic/claude-haiku-4.5",
+      "json",
+      99,
+      36,
+      87,
+      52824,
+      25017,
+      0.177909,
+      60
+    ],
+    [
+      "anthropic/claude-haiku-4.5",
+      "sxl",
+      99,
+      45,
+      84,
+      40194,
+      12057,
+      0.100479,
+      45
+    ],
+    [
+      "anthropic/claude-haiku-4.5",
+      "toon",
+      99,
+      24,
+      66,
+      38595,
+      13302,
+      0.105105,
+      54
+    ],
+    [
+      "google/gemini-3.8-flash",
+      "json",
+      99,
+      98,
+      98,
+      53586,
+      55811,
+      0.24948075,
+      0
+    ],
+    [
+      "google/gemini-3.8-flash",
+      "sxl",
+      99,
+      99,
+      99,
+      42576,
+      54386,
+      0.2358795,
+      0
+    ],
+    [
+      "google/gemini-3.8-flash",
+      "toon",
+      99,
+      92,
+      92,
+      41331,
+      83770,
+      0.34513575,
+      0
+    ],
+    [
+      "openai/gpt-5-mini",
+      "json",
+      99,
+      99,
+      99,
+      49500,
+      44771,
+      0.097309,
+      0
+    ],
+    [
+      "openai/gpt-5-mini",
+      "sxl",
+      99,
+      98,
+      98,
+      38085,
+      59808,
+      0.12821565,
+      0
+    ],
+    [
+      "openai/gpt-5-mini",
+      "toon",
+      99,
+      80,
+      80,
+      37131,
+      61800,
+      0.13196115,
+      0
+    ]
+  ],
+  "reportedCost": 1.5714748
+}
