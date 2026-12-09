@@ -1,0 +1,7 @@
+# Large-context evaluation
+
+Offline suite: npm ci, npm run build, node benchmarks/large-context.mjs export large-context.json. The manual Large context offline evaluation workflow produces the same artifact. No API key or paid requests.
+
+96 trials: four synthetic domain labels, four budgets (4096, 8192, 16384, 32768), three formats, two modes. All domains currently share one record schema; they are not independent real-world workloads. Seed 42. Capacity uses binary search for a fitting prefix; token counts need not be strictly monotonic, so this is an approximate capacity, not a proof of maximality. Equal-information mode uses the smallest fitting prefix across formats. Counts include system and user text using o200k_base, not provider framing or model-specific tokenization. All documents must round-trip before evaluation.
+
+Each prompt asks for labels at beginning/middle/end, a filtered count, and a reference lookup. Strict JSON scoring and component accuracy are separate. Expected answers are in the exported suite for offline scoring; send only system and user fields to models. Score with node benchmarks/large-context.mjs score large-context.json responses.json. Responses must include suiteHash and responses array with id, output and optional usage, cost, latencyMs. No automatic inference, provider verification or budget enforcement in this milestone. Paid runner integration and campaign recovery integration test remain follow-ups. Research targets are not measured outcomes.
