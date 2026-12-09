@@ -48,3 +48,22 @@ test("sparse, cyclic, escaped and prototype edge cases",()=>{
  assert.equal(Object.getPrototypeOf(v[0]),Object.prototype);
  assert.equal(v[0].__proto__,1);
 });
+
+test("UTF-8 fast paths preserve exact byte boundaries",()=>{
+ const samples=["","ASCII".repeat(20000),"é","漢","😀","\ud800","\udc00","a😀é漢","\ud800a\udc00"];
+ let seed=42;
+ for(let i=0;i<100;i++){
+  let s="";
+  for(let j=0;j<40;j++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;s+=String.fromCharCode(seed>>>16);}
+  samples.push(s);
+ }
+ for(const value of samples){
+  const raw=JSON.stringify(value);
+  const bytes=Buffer.byteLength(raw);
+  assert.equal(parse(raw,{limits:{maxInputBytes:bytes}}),value);
+  check(()=>parse(raw,{limits:{maxInputBytes:bytes-1}}),"maxInputBytes");
+  const s=stringify(value),out=Buffer.byteLength(s);
+  assert.equal(stringify(value,{limits:{maxOutputBytes:out}}),s);
+  check(()=>stringify(value,{limits:{maxOutputBytes:out-1}}),"maxOutputBytes");
+ }
+});
