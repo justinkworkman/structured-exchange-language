@@ -20,12 +20,22 @@ on:
         description: Reported USD spending stop threshold (external key cap required)
         type: string
         default: '2'
+      resume_run:
+        description: Prior campaign run ID (same commit and settings)
+        type: string
+        default: ''
+      cell_limit:
+        description: Maximum new cells per run
+        type: choice
+        options: ['3','9','27']
+        default: '9'
       execute:
         description: Enable paid requests with independently capped key
         type: boolean
         default: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: llm-evaluation
   cancel-in-progress: false
@@ -54,6 +64,14 @@ jobs:
       - name: Install Promptfoo
         if: github.event_name == 'workflow_dispatch' && inputs.execute && github.ref == 'refs/heads/main'
         run: npm install --prefix "$RUNNER_TEMP/promptfoo" --no-audit --no-fund promptfoo@0.127.0
+      - name: Restore previous campaign
+        if: github.event_name == 'workflow_dispatch' && inputs.execute && inputs.resume_run != '' && github.ref == 'refs/heads/main'
+        uses: actions/download-artifact@v4
+        with:
+          name: reproducible-evaluation
+          run-id: ${{ inputs.resume_run }}
+          github-token: ${{ github.token }}
+          path: restored
       - name: Execute campaign
         if: github.event_name == 'workflow_dispatch' && inputs.execute && github.ref == 'refs/heads/main'
         env:
@@ -61,7 +79,16 @@ jobs:
           MODELS: ${{ inputs.models }}
           REPEATS: ${{ inputs.repeats }}
           BUDGET: ${{ inputs.budget }}
-        run: node benchmarks/reproducible-evaluation.mjs "$MODELS" "$REPEATS" 42 "$BUDGET" true campaign "$RUNNER_TEMP/promptfoo/node_modules/.bin/promptfoo"
+          RESUME_RUN: ${{ inputs.resume_run }}
+          CELL_LIMIT: ${{ inputs.cell_limit }}
+        run: |
+          resume=false
+          if [ -n "$RESUME_RUN" ]; then
+            test -f restored/campaign/manifest.json
+            mv restored/campaign campaign
+            resume=true
+          fi
+          node benchmarks/reproducible-evaluation.mjs "$MODELS" "$REPEATS" 42 "$BUDGET" true campaign "$RUNNER_TEMP/promptfoo/node_modules/.bin/promptfoo" "$resume" "$CELL_LIMIT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
