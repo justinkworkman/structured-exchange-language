@@ -1,0 +1,44 @@
+name: Cross-SDK differential
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: npm ci && npm run build
+      - run: node conformance/generate-differential.mjs differential.json
+      - uses: actions/checkout@v4
+        with:
+          repository: sxl-lang/sxl-dotnet
+          ref: b0c12db8f88c7f623bde220b9aad01f856d61a3b
+          path: dotnet-sdk
+          persist-credentials: false
+      - run: dotnet run --project dotnet-sdk/Sxl.Core.Tests --configuration Release -- "$PWD/differential.json"
+      - uses: actions/checkout@v4
+        with:
+          repository: sxl-lang/sxl-powershell
+          ref: bf152f3e9a14617ec956cb5933674e8e59e816f4
+          path: powershell-sdk
+          persist-credentials: false
+      - shell: pwsh
+        working-directory: powershell-sdk
+        run: |
+          ./scripts/Build-Module.ps1
+          ./tests/Smoke.Tests.ps1 -CorpusPath ../differential.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: differential-corpus
+          path: differential.json
