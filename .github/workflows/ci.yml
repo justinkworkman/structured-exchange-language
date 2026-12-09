@@ -83,3 +83,24 @@ jobs:
           tar -xzf "$RUNNER_TEMP/sxl-packed/"*.tgz -C "$RUNNER_TEMP/sxl-packed"
           cp test/browser{.html,-smoke.mjs} "$RUNNER_TEMP/sxl-browser/"
           node "$RUNNER_TEMP/sxl-browser/browser-smoke.mjs" "$RUNNER_TEMP/sxl-packed/package"
+
+  resource-overhead:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run build
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: baseline
+      - run: npm ci && npm run build
+        working-directory: baseline
+      - run: node benchmarks/resource-overhead.mjs baseline/dist/index.js | tee resource-overhead.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resource-overhead
+          path: resource-overhead.jsonl
