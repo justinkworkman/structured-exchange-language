@@ -23,6 +23,9 @@ Tables decode to arrays of objects. ASCII identifier strings may be bare except 
 | --- | --- | --- | --- |
 | TypeScript / JavaScript | [sxl-lang/sxl](https://github.com/sxl-lang/sxl) | [@sxl-lang/core](https://www.npmjs.com/package/@sxl-lang/core) | 0.2 |
 | C# / .NET | [sxl-lang/sxl-dotnet](https://github.com/sxl-lang/sxl-dotnet) | [Sxl.Core 0.1.0](https://www.nuget.org/packages/Sxl.Core/0.1.0) | 0.2 |
+| PowerShell (built on .NET SDK) | [sxl-lang/sxl-powershell](https://github.com/sxl-lang/sxl-powershell) | [SXL 0.1.0](https://www.powershellgallery.com/packages/SXL/0.1.0) | 0.2 |
+
+Install the PowerShell module with `Install-PSResource -Name SXL -Repository PSGallery` in PowerShell 7.4 or newer. It reuses Sxl.Core rather than implementing a separate parser.
 
 Package versions are independent of specification versions. Implementations share the [portable conformance corpus](conformance/README.md). See the [SDK release policy](docs/sdk-release-policy.md).
 
