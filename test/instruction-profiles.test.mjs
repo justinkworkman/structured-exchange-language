@@ -31,3 +31,23 @@ test("only a whole fenced document is unwrapped",()=>{
  assert.equal(r.rows[0].exact,false);assert.equal(r.rows[0].contentExact,true);
  assert.throws(()=>profileReport(raw,"vendor/model","minimal"));
 });
+
+test("task-aware guides separate input and output and preserve legacy profiles",()=>{
+ for(const p of ["task-aware","task-aware-examples","exchange"]){
+  const c=profileConfig("vendor/model",p);
+  for(const t of buildTrials()){
+   const row=c.tests.find(x=>x.vars.trialId===t.id);
+   const system=JSON.parse(row.vars.messages)[0].content;
+   if(t.kind==="comprehension")assert.match(system,/Return only standard JSON, not the input representation/);
+   else assert.ok(system.includes("Generate only a valid "+t.format.toUpperCase()+" document"));
+   if(t.format==="sxl"&&t.kind==="comprehension"&&p==="task-aware")assert.ok(!system.includes("@table"));
+   if(t.format==="sxl"&&t.kind==="generation")assert.ok(system.includes("@table(id,name,active)"));
+  }
+ }
+ const c=profileConfig("vendor/model","task-aware"),v=c.tests.find(x=>x.vars.trialId==="lookup-5/sxl").vars;
+ const t=buildTrials().find(t=>t.id===v.trialId);
+ const r=profileReport({results:{results:[{vars:v,prompt:{raw:v.messages},response:{output:JSON.stringify(t.expected),tokenUsage:{prompt:10,completion:5,completionDetails:{reasoning:2}},cost:0}}]}},"vendor/model","task-aware");
+ const [read,write]=r.summary.find(s=>s.format==="sxl").byKind;
+ assert.equal(read.expected,7);assert.equal(read.exact,1);assert.equal(read.reasoning,2);
+ assert.equal(write.expected,4);assert.equal(write.completed,0);assert.equal(write.input,null);
+});
