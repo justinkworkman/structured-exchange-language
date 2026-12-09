@@ -1,0 +1,28 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {run,models,price} from "../benchmarks/context-pilot.mjs";
+test("checkpoint recovery skips completed requests and rejects ambiguous requests",async()=>{
+ const dir=mkdtempSync(join(tmpdir(),"context-pilot-"));
+ const t={id:"a",system:"system",user:"data",expected:{labels:["a","b","c"],count:1,relatedLabel:"a"}};
+ const suite={suiteHash:"test",trials:[t]};
+ let posts=0;
+ const request=async(url,opts)=>{
+  if(url.endsWith("/models"))return {ok:true,json:async()=>({data:models.map(id=>({id,pricing:{prompt:"0.000001",completion:"0.000001"}}))})};
+  posts++;const body=JSON.parse(opts.body);
+  assert.equal(body.messages.length,2);
+  assert.equal(body.messages[1].content,"data");
+  return {ok:true,json:async()=>({model:body.model,choices:[{message:{content:JSON.stringify(t.expected)}}],usage:{cost:.01}})};
+ };
+ const args={suite,dir,execute:true,key:"fake",request,commit:"test"};
+ try{
+  const first=await run(args);assert.equal(first.completed,2);assert.equal(posts,2);
+  const second=await run({...args,resume:true});assert.equal(second.spent,.02);assert.equal(posts,2);
+  const p=join(dir,"checkpoint.json"),s=JSON.parse(readFileSync(p,"utf8"));s.rows[1].pending=true;writeFileSync(p,JSON.stringify(s));
+  await assert.rejects(run({...args,resume:true}),/Ambiguous/);
+  assert.equal(posts,2);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test("pricing rejects unsupported charges",()=>assert.throws(()=>price({pricing:{prompt:0,completion:0,request:1}}),/Unsupported/));
