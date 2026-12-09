@@ -14,6 +14,8 @@ test("checkpoint recovery skips completed requests and rejects ambiguous request
   posts++;const body=JSON.parse(opts.body);
   assert.equal(body.messages.length,2);
   assert.equal(body.usage.include,true);
+  assert.equal(body.max_tokens,8192);
+  assert.deepEqual(body.reasoning,{effort:"low"});
   assert.equal(body.messages[1].content,"data");
   return {ok:true,json:async()=>({model:body.model,choices:[{message:{content:JSON.stringify(t.expected)}}],usage:{cost:.01}})};
  };
