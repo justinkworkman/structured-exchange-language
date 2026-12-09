@@ -1,10 +1,55 @@
+export const defaultLimits = Object.freeze({maxInputBytes:16777216,maxOutputBytes:16777216,maxDepth:128,maxNodes:1000000,maxStringLength:1048576,maxArrayElements:100000,maxObjectMembers:10000,maxTableRows:100000,maxTableColumns:1024});
+export type ResourceLimits = { [K in keyof typeof defaultLimits]?: number };
+export interface ParseOptions { limits?: ResourceLimits }
+export interface StringifyOptions extends ParseOptions { tables?: boolean }
+type LimitName = keyof typeof defaultLimits;
+export class ResourceLimitError extends RangeError {
+  constructor(public readonly limit: LimitName) { super("Resource limit exceeded: "+limit); this.name="ResourceLimitError"; }
+}
+function policy(options?: ResourceLimits): Record<LimitName,number> {
+  const result = {...defaultLimits} as Record<LimitName,number>;
+  for (const [k,v] of Object.entries(options ?? {})) {
+    if (!Object.hasOwn(defaultLimits,k) || !Number.isSafeInteger(v) || v<0 || (k==="maxDepth" && v>128)) throw new TypeError("Invalid resource limit: "+k);
+    result[k as LimitName]=v;
+  }
+  return result;
+}
+// ASCII fast path avoid a JS loop over common payloads.
+const nonAscii = /[^\x00-\x7f]/;
+function utf8(s:string):number {
+  if (!nonAscii.test(s)) return s.length;
+  let n=s.length;
+  for(let i=0;i<s.length;i++){
+    const c=s.charCodeAt(i);
+    if(c<128)continue;
+    if(c<2048)n++;
+    else if(c>=0xd800&&c<=0xdbff&&s.charCodeAt(i+1)>=0xdc00&&s.charCodeAt(i+1)<=0xdfff){n+=2;i++;}
+    else n+=2;
+  }
+  return n;
+}
+class Budget {
+  private nodes=0;
+  private bytes=0;
+  private readonly maxDepth:number;
+  private readonly maxNodes:number;
+  private readonly maxStringLength:number;
+  private readonly maxOutputBytes:number;
+  constructor(private readonly limits:Record<LimitName,number>){
+    this.maxDepth=limits.maxDepth;this.maxNodes=limits.maxNodes;this.maxStringLength=limits.maxStringLength;this.maxOutputBytes=limits.maxOutputBytes;
+  }
+  check(k:LimitName,n:number):void {if(n>this.limits[k])throw new ResourceLimitError(k);}
+  node(depth:number):void {if(depth>this.maxDepth)throw new ResourceLimitError("maxDepth");if(++this.nodes>this.maxNodes)throw new ResourceLimitError("maxNodes");}
+  string(s:string):string {if(s.length>this.maxStringLength)throw new ResourceLimitError("maxStringLength");return s;}
+  output(s:string):string {this.bytes+=utf8(s);if(this.bytes>this.maxOutputBytes)throw new ResourceLimitError("maxOutputBytes");return s;}
+}
 export type Value = null | boolean | number | string | Value[] | { [key: string]: Value };
 const ident = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const reserved = new Set(["true","false","null","NaN","Infinity"]);
 const bare = (s: string): boolean => ident.test(s) && !reserved.has(s);
 class Parser {
   private i = 0;
-  constructor(private readonly s: string) {}
+  constructor(private readonly s: string, private readonly budget: Budget) {}
   private fail(message: string): never { throw new SyntaxError(message + " at offset " + this.i); }
   private ws(): boolean {
     let newline = false;
@@ -32,38 +77,40 @@ class Parser {
     this.ws();
     const m = this.match(this.quoted);
     if (m === undefined) this.fail("Invalid string");
-    return m.includes("\\") ? JSON.parse(m) : m.slice(1,-1);
+    return this.budget.string(m.includes("\\") ? JSON.parse(m) : m.slice(1,-1));
   }
   private key(): string {
     this.ws(); if (this.s[this.i] === '"') return this.string();
     const m = this.match(this.word);
     if (m === undefined) this.fail("Expected key");
-    return m;
+    return this.budget.string(m);
   }
   private value(depth: number): Value {
     if (depth > 128) this.fail("Nesting limit");
+    this.budget.node(depth);
     this.ws();
     if (this.s[this.i] === '"') return this.string();
     if (this.s[this.i] === "{") { this.i++;
       const pairs: [string, Value][] = []; const seen = new Set<string>();
       if (!this.take("}")) {
-        do { const k = this.key(); if (seen.has(k)) this.fail("Duplicate key"); seen.add(k); this.need(":"); pairs.push([k,this.value(depth+1)]); } while (this.take(","));
+        do { this.budget.check("maxObjectMembers",pairs.length+1); const k = this.key(); if (seen.has(k)) this.fail("Duplicate key"); seen.add(k); this.need(":"); pairs.push([k,this.value(depth+1)]); } while (this.take(","));
         this.need("}");
       }
       return Object.fromEntries(pairs);
     }
     if (this.s[this.i] === "[") { this.i++;
       const a: Value[] = [];
-      if (!this.take("]")) { do { a.push(this.value(depth+1)); } while (this.take(",")); this.need("]"); }
+      if (!this.take("]")) { do { this.budget.check("maxArrayElements",a.length+1); a.push(this.value(depth+1)); } while (this.take(",")); this.need("]"); }
       return a;
     }
     if (this.s.startsWith("@table",this.i)) { this.i += 6;
-      this.need("("); const keys = [this.key()];
-      while (this.take(",")) keys.push(this.key());
+      this.need("("); this.budget.check("maxTableColumns",1); this.budget.check("maxObjectMembers",1); const keys = [this.key()];
+      while (this.take(",")) { this.budget.check("maxTableColumns",keys.length+1); this.budget.check("maxObjectMembers",keys.length+1); keys.push(this.key()); }
       if (new Set(keys).size !== keys.length) this.fail("Duplicate column");
       this.need(")"); this.need("["); const rows: Value[] = [];
       if (this.take("]")) return rows;
       while (true) {
+        this.budget.check("maxTableRows",rows.length+1); this.budget.check("maxArrayElements",rows.length+1); this.budget.node(depth+1);
         const cells = [this.value(depth+2)];
         for (let j=1;j<keys.length;j++) { this.need("|"); cells.push(this.value(depth+2)); }
         rows.push(Object.fromEntries(keys.map((k,j)=>[k,cells[j]])));
@@ -78,7 +125,7 @@ class Parser {
       if (token === "false") return false;
       if (token === "null") return null;
       if (reserved.has(token)) this.fail("Expected value");
-      return token;
+      return this.budget.string(token);
     }
     const m = this.match(this.number);
     if (m === undefined) this.fail("Expected value");
@@ -88,34 +135,54 @@ class Parser {
   }
   parse(): Value { const v = this.value(0); this.ws(); if (this.i !== this.s.length) this.fail("Unexpected input"); return v; }
 }
-export function parse(s: string): Value { return new Parser(s).parse(); }
+export function parse(s: string, options: ParseOptions = {}): Value { const limits=policy(options.limits); const b=new Budget(limits); b.check("maxInputBytes",s.length); if(s.length>Math.floor(limits.maxInputBytes/3))b.check("maxInputBytes",utf8(s)); return new Parser(s,b).parse(); }
 const key = (k: string) => ident.test(k) ? k : JSON.stringify(k);
 function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
-export function stringify(v: Value, tables = true): string {
-  const active = new Set<object>();
-  function emit(x: Value, depth: number): string {
-    if (depth > 128) throw new RangeError("Nesting limit");
-    if (typeof x === "string") return bare(x) ? x : JSON.stringify(x);
-    if (x === null || typeof x === "boolean") return JSON.stringify(x);
-    if (typeof x === "number") { if (!Number.isFinite(x)) throw new TypeError("Nonfinite number"); return Object.is(x,-0) ? "-0" : String(x); }
-    if (typeof x !== "object") throw new TypeError("Unsupported value");
-    if (active.has(x)) throw new TypeError("Cycle"); active.add(x);
+export function stringify(v: Value, options: boolean | StringifyOptions = true): string {
+  const tables=typeof options==="boolean"?options:options.tables??true;
+  const b=new Budget(policy(typeof options==="boolean"?undefined:options.limits));
+  const active=new Set<object>();
+  const chunks:string[]=[];
+  const write=(s:string)=>{chunks.push(b.output(s));};
+  const emitKey=(k:string)=>write(key(b.string(k)));
+  function emit(x:Value,depth:number):void {
+    if(depth>128)throw new RangeError("Nesting limit");
+    b.node(depth);
+    if(typeof x==="string"){b.string(x);write(bare(x)?x:JSON.stringify(x));return;}
+    if(x===null||typeof x==="boolean"){write(JSON.stringify(x));return;}
+    if(typeof x==="number"){if(!Number.isFinite(x))throw new TypeError("Nonfinite number");write(Object.is(x,-0)?"-0":String(x));return;}
+    if(typeof x!=="object")throw new TypeError("Unsupported value");
+    if(active.has(x))throw new TypeError("Cycle");
+    active.add(x);
     try {
-      if (Array.isArray(x)) {
-        const first = x[0];
-        if (tables && record(first)) {
-          const keys = Object.keys(first);
-          if (keys.length && Array.from(x).every(r=>record(r)&&JSON.stringify(Object.keys(r))===JSON.stringify(keys))) {
-            return "@table("+keys.map(key).join(",") + ")[\n"+x.map(r=>{ if (!record(r)) throw new TypeError("Unsupported table row"); if (active.has(r)) throw new TypeError("Cycle"); active.add(r); try { return keys.map(k=>emit(r[k],depth+2)).join("|"); } finally { active.delete(r); } }).join("\n")+"\n]";
+      if(Array.isArray(x)){
+        b.check("maxArrayElements",x.length);
+        for(let i=0;i<x.length;i++)if(!Object.hasOwn(x,i))throw new TypeError("Sparse array");
+        const first=x[0];
+        if(tables&&record(first)){
+          const keys=Object.keys(first);
+          b.check("maxObjectMembers",keys.length);
+          const signature=JSON.stringify(keys);
+          if(keys.length&&x.every(r=>record(r)&&JSON.stringify(Object.keys(r))===signature)){
+            b.check("maxTableColumns",keys.length);b.check("maxTableRows",x.length);
+            write("@table(");keys.forEach((k,i)=>{if(i)write(",");emitKey(k);});write(")[\n");
+            for(let i=0;i<x.length;i++){
+              const r=x[i];if(!record(r))throw new TypeError("Unsupported table row");
+              if(active.has(r))throw new TypeError("Cycle");
+              b.node(depth+1);active.add(r);
+              try{keys.forEach((k,j)=>{if(j)write("|");emit(r[k],depth+2);});write("\n");}finally{active.delete(r);}
+            }
+            write("]");return;
           }
         }
-        return "["+Array.from(x,y=>emit(y,depth+1)).join(",")+"]";
+        write("[");for(let i=0;i<x.length;i++){if(i)write(",");emit(x[i],depth+1);}write("]");return;
       }
-      if (Object.getPrototypeOf(x)!==Object.prototype && Object.getPrototypeOf(x)!==null) throw new TypeError("Unsupported object");
-      return "{"+Object.entries(x).map(([k,y])=>key(k)+":"+emit(y,depth+1)).join(",")+"}";
-    } finally { active.delete(x); }
+      if(!record(x))throw new TypeError("Unsupported object");
+      const keys=Object.keys(x);b.check("maxObjectMembers",keys.length);
+      write("{");keys.forEach((k,i)=>{if(i)write(",");emitKey(k);write(":");emit(x[k],depth+1);});write("}");
+    }finally{active.delete(x);}
   }
-  return emit(v,0);
+  emit(v,0);return chunks.join("");
 }
 export function fromJSON(json: string): string { return stringify(JSON.parse(json)); }
 export function toJSON(sxl: string): string { return JSON.stringify(parse(sxl)); }

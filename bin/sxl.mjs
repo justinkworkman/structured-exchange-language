@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { readFileSync, openSync, closeSync, readSync } from "node:fs";
 import { TextDecoder } from "node:util";
-import { parse, stringify } from "../dist/index.js";
+import { parse, stringify, defaultLimits, ResourceLimitError } from "../dist/index.js";
 
 const help = `Usage: sxl <command> [file|-] [options]
 
@@ -38,6 +38,23 @@ function diagnostic(error, source, input) {
   }
   return source + ": " + message;
 }
+function boundedRead(file) {
+  const stdin = file === undefined || file === "-";
+  const fd = stdin ? 0 : openSync(file,"r");
+  const chunks = [];
+  const scratch = Buffer.allocUnsafe(65536);
+  let total = 0;
+  try {
+    while (true) {
+      const n = readSync(fd,scratch,0,Math.min(scratch.length,defaultLimits.maxInputBytes-total+1),null);
+      if (!n) break;
+      total += n;
+      if (total > defaultLimits.maxInputBytes) throw new ResourceLimitError("maxInputBytes");
+      chunks.push(Buffer.from(scratch.subarray(0,n)));
+    }
+    return Buffer.concat(chunks,total);
+  } finally { if (!stdin) closeSync(fd); }
+}
 function main(args) {
   if (args.length === 1 && args[0] === "--help") {
     process.stdout.write(help); return 0;
@@ -60,11 +77,12 @@ function main(args) {
   const source = file === undefined || file === "-" ? "<stdin>" : file;
   let input;
   try {
-    input = new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(readFileSync(file === undefined || file === "-" ? 0 : file));
+    input = new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(boundedRead(file));
     if (input.startsWith("\uFEFF")) input = input.slice(1);
     const value = command === "from-json" ? JSON.parse(input) : parse(input);
     if (command === "validate") return 0;
     const output = command === "to-json" ? JSON.stringify(value, null, pretty ? 2 : undefined) : stringify(value, tables);
+    if (Buffer.byteLength(output) > defaultLimits.maxOutputBytes) throw new ResourceLimitError("maxOutputBytes");
     process.stdout.write(output + "\n");
     return 0;
   } catch (error) {
