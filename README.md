@@ -81,3 +81,7 @@ Use the [core specification](spec/core.md) and [portable conformance suite](conf
 ## LLM evaluation
 
 See the [provider-neutral evaluation pilot](docs/llm-evaluation.md) for reproducible comprehension and generation trials. Model accuracy results are not yet available.
+
+## Resource policies
+
+The development SDK supports configurable parser and serializer budgets and a dedicated ResourceLimitError. See [resource limits](docs/resource-limits.md) for defaults, compatibility and security boundaries. These changes are not yet published.
