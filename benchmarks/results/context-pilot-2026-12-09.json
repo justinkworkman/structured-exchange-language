@@ -1,0 +1,165 @@
+{
+  "source": {
+    "run": 48381242472,
+    "artifact": 16323666795,
+    "sha256": "d2031fffc21b6a5e196901f0310a74bec5819314241eeec571523818eb546559",
+    "commit": "c81d18ec8fd6a2c16b240291f6fba9e05d400ecb",
+    "suiteHash": "b5bb49c08806eac062f39fe8b514b400d6bd6fd05af4f82e6a96f6adfb2aacb5"
+  },
+  "seed": 42,
+  "encoding": "o200k_base",
+  "maxTokens": 8192,
+  "reasoning": "low",
+  "capacity": [
+    [
+      4096,
+      116,
+      194,
+      177
+    ],
+    [
+      16384,
+      472,
+      794,
+      724
+    ],
+    [
+      32768,
+      946,
+      1565,
+      1431
+    ]
+  ],
+  "columns": [
+    "model",
+    "mode",
+    "format",
+    "completed",
+    "strict",
+    "content",
+    "input",
+    "cost"
+  ],
+  "groups": [
+    [
+      "openai/gpt-5-mini",
+      "capacity",
+      "json",
+      3,
+      1,
+      1,
+      53227,
+      0.01728275
+    ],
+    [
+      "openai/gpt-5-mini",
+      "capacity",
+      "sxl",
+      3,
+      2,
+      2,
+      53243,
+      0.01926875
+    ],
+    [
+      "openai/gpt-5-mini",
+      "capacity",
+      "toon",
+      3,
+      1,
+      1,
+      53247,
+      0.01743775
+    ],
+    [
+      "openai/gpt-5-mini",
+      "equal",
+      "json",
+      3,
+      1,
+      1,
+      53227,
+      0.00627435
+    ],
+    [
+      "openai/gpt-5-mini",
+      "equal",
+      "sxl",
+      3,
+      2,
+      2,
+      31790,
+      0.0137615
+    ],
+    [
+      "openai/gpt-5-mini",
+      "equal",
+      "toon",
+      3,
+      2,
+      2,
+      34855,
+      0.01544175
+    ],
+    [
+      "google/gemini-3.8-flash",
+      "capacity",
+      "json",
+      3,
+      0,
+      3,
+      65892,
+      0.0577965
+    ],
+    [
+      "google/gemini-3.8-flash",
+      "capacity",
+      "sxl",
+      3,
+      0,
+      2,
+      77438,
+      0.0658485
+    ],
+    [
+      "google/gemini-3.8-flash",
+      "capacity",
+      "toon",
+      3,
+      0,
+      2,
+      70594,
+      0.0633855
+    ],
+    [
+      "google/gemini-3.8-flash",
+      "equal",
+      "json",
+      3,
+      0,
+      3,
+      65892,
+      0.05963025
+    ],
+    [
+      "google/gemini-3.8-flash",
+      "equal",
+      "sxl",
+      3,
+      0,
+      2,
+      46001,
+      0.04032075
+    ],
+    [
+      "google/gemini-3.8-flash",
+      "equal",
+      "toon",
+      3,
+      0,
+      2,
+      46001,
+      0.039777
+    ]
+  ]
+}
