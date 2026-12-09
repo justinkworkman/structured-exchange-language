@@ -3,7 +3,8 @@ import {mkdirSync,existsSync,readFileSync,writeFileSync,renameSync} from "node:f
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 export const models=["openai/gpt-5-mini","google/gemini-3.8-flash"];
-const maxTokens=4096;
+const maxTokens=8192;
+const reasoning={effort:"low"};
 const base="https://openrouter.ai/api/v1";
 export function price(entry){
  const p=entry?.pricing;
@@ -19,7 +20,7 @@ export async function run({suite,dir,budget=2,resume=false,execute=false,request
  const trials=models.flatMap(model=>suite.trials.map(t=>({model,t,id:model+"/"+t.id})));
  mkdirSync(dir,{recursive:true});
  const path=join(dir,"checkpoint.json");
- const manifest={suiteHash:suite.suiteHash,models,budget,commit,maxTokens};
+ const manifest={suiteHash:suite.suiteHash,models,budget,commit,maxTokens,reasoning};
  const save=d=>{writeFileSync(path+".tmp",JSON.stringify(d,null,2));renameSync(path+".tmp",path);};
  let state={manifest,rows:[]};
  if(resume){state=JSON.parse(readFileSync(path,"utf8"));if(JSON.stringify(state.manifest)!==JSON.stringify(manifest))throw Error("Resume mismatch");}
@@ -42,11 +43,18 @@ export async function run({suite,dir,budget=2,resume=false,execute=false,request
   if(spent+reserve(t,p)>budget)throw Error("Budget reserve exceeded");
   const row={id,model,pending:true};state.rows.push(row);save(state);
   const start=Date.now();
-  const response=await request(base+"/chat/completions",{method:"POST",headers,signal:AbortSignal.timeout(600000),body:JSON.stringify({model,messages:[{role:"system",content:t.system},{role:"user",content:t.user}],max_tokens:maxTokens,plugins:[{id:"web",enabled:false}],provider:{allow_fallbacks:false,max_price:{prompt:p.prompt*1e6,completion:p.completion*1e6,request:0}}})});
+  const response=await request(base+"/chat/completions",{method:"POST",headers,signal:AbortSignal.timeout(600000),body:JSON.stringify({model,messages:[{role:"system",content:t.system},{role:"user",content:t.user}],max_tokens:maxTokens,reasoning,usage:{include:true},plugins:[{id:"web",enabled:false}],provider:{allow_fallbacks:false,max_price:{prompt:p.prompt*1e6,completion:p.completion*1e6,request:0}}})});
   if(!response.ok)throw Error("HTTP "+response.status+"; pending request requires reconciliation");
   const result=await response.json(),output=result.choices?.[0]?.message?.content,cost=result.usage?.cost;
-  if(result.model!==model||typeof output!=="string"||!Number.isFinite(cost)||cost<0)throw Error("Unverified response or billing");
-  Object.assign(row,{pending:false,output,cost,usage:result.usage,provider:result.provider??null,generationId:result.id,finishReason:result.choices[0].finish_reason,latencyMs:Date.now()-start,...scoreResponse(t,output)});
+  const diagnostic={requestedModel:model,actualModel:result.model??null,generationId:result.id??null,provider:result.provider??null,finishReason:result.choices?.[0]?.finish_reason??null,contentType:typeof output,usage:result.usage??null,error:result.error??result.choices?.[0]?.error??null};
+  row.diagnostic=diagnostic;save(state);
+  console.log("Response metadata:",JSON.stringify(diagnostic));
+  if(result.model!==model)throw Error("Model mismatch: "+JSON.stringify(diagnostic));
+  if(!Number.isFinite(cost)||cost<0)throw Error("Missing or invalid billing: "+JSON.stringify(diagnostic));
+  if(diagnostic.error)throw Error("Provider response error: "+JSON.stringify(diagnostic));
+  if(typeof output!=="string"&&output!=null)throw Error("Unexpected content type");
+  const answer=output??"";
+  Object.assign(row,{pending:false,output:answer,cost,usage:result.usage,provider:result.provider??null,generationId:result.id,finishReason:result.choices[0].finish_reason,latencyMs:Date.now()-start,...scoreResponse(t,answer)});
   spent+=cost;save(state);
   if(spent>budget)throw Error("Reported budget exceeded");
  }
