@@ -27,4 +27,6 @@ test("checkpoint recovery skips completed requests and rejects ambiguous request
 });
 test("pricing rejects unsupported charges",()=>assert.throws(()=>price({pricing:{prompt:0,completion:0,request:1}}),/Unsupported/));
 
-test("unused modality prices do not block text-only requests",()=>assert.deepEqual(price({pricing:{prompt:"0.000001",completion:"0.000002",web_search:"0.01",image:"0.02",audio:"0.03",input_cache_read:"0.0000001"}}),{prompt:0.000001,completion:0.000002}));
+test("unused modality prices do not block text-only requests",()=>assert.deepEqual(price({pricing:{prompt:"0.000001",completion:"0.000002",web_search:"0.01",image:"0.02",audio:"0.03",input_cache_read:"0.0000001"}}),{prompt:0.000001+0.0000001,completion:0.000002}));
+
+test("audio cache ignored; text cache and reasoning reserved conservatively",()=>{const p=price({pricing:{prompt:"1",completion:"2",input_audio_cache:"3",input_cache_read:"4",input_cache_write:"5",internal_reasoning:"6"}});assert.deepEqual(p,{prompt:10,completion:8});});

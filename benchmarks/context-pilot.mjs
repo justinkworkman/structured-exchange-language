@@ -9,9 +9,9 @@ export function price(entry){
  const p=entry?.pricing;
  if(!p||p.prompt==null||p.completion==null)throw Error("Missing pricing");
  for(const [k,v] of Object.entries(p)){
-  if(v===null||v===""||!Number.isFinite(Number(v))||Number(v)<0||(!["prompt","completion","web_search","image","audio","input_cache_read"].includes(k)&&Number(v)!==0))throw Error("Unsupported pricing: "+k);
+  if(v===null||v===""||!Number.isFinite(Number(v))||Number(v)<0||(!["prompt","completion","web_search","image","audio","input_audio_cache","input_cache_read","input_cache_write","internal_reasoning"].includes(k)&&Number(v)!==0))throw Error("Unsupported pricing: "+k);
  }
- return {prompt:Math.max(Number(p.prompt),Number(p.input_cache_read??0)),completion:Number(p.completion)};
+ return {prompt:Number(p.prompt)+Number(p.input_cache_read??0)+Number(p.input_cache_write??0),completion:Number(p.completion)+Number(p.internal_reasoning??0)};
 }
 export function reserve(t,p){return (Buffer.byteLength(t.system+t.user)+1024)*p.prompt+maxTokens*p.completion;}
 export async function run({suite,dir,budget=2,resume=false,execute=false,request=fetch,key=process.env.OPENROUTER_API_KEY,commit=process.env.GITHUB_SHA??null}){
@@ -33,6 +33,7 @@ export async function run({suite,dir,budget=2,resume=false,execute=false,request
  const catalog=await request(base+"/models",{headers,signal:AbortSignal.timeout(30000)});
  if(!catalog.ok)throw Error("Catalog unavailable");
  const entries=(await catalog.json()).data;
+ console.log("Catalog pricing:",JSON.stringify(entries.filter(e=>models.includes(e.id)).map(e=>({id:e.id,pricing:e.pricing}))));
  const prices=Object.fromEntries(models.map(m=>[m,price(entries.find(e=>e.id===m))]));
  save(state);
  for(const {model,t,id} of trials){
