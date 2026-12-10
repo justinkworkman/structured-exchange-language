@@ -238,10 +238,11 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
           const signature=JSON.stringify(keys);
           if(keys.length&&x.every(r=>record(r)&&JSON.stringify(Object.keys(r))===signature)){
             b.check("maxTableColumns",keys.length);b.check("maxTableRows",x.length);
+            const rows:Value[]=x;
             const declarations=keys.map(k=>{
               if(!structural)return undefined;
               function* column():Iterable<Value>{
-                for(const row of x){if(!record(row))throw new TypeError("Unsupported table row");const r:{[key:string]:Value}=row;yield r[k];}
+                for(const row of rows){if(!record(row))throw new TypeError("Unsupported table row");const r:{[key:string]:Value}=row;yield r[k];}
               }
               const d=declaration(column());
               return d&&d.savings>1+declText(d).length?d:undefined;
