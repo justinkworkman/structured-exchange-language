@@ -30,3 +30,6 @@ API: parse(text), stringify(value, tables = true), fromJSON(text), toJSON(text).
 
 ## Conformance
 The [portable core 0.2 corpus](../conformance/core-0.2.json) supplies valid and invalid examples and semantic expected values. See its [runner contract](../conformance/README.md). This specification takes precedence over the corpus. Passing the corpus is necessary evidence, not sufficient proof of full conformance.
+
+## Optional canonical encoding
+[Canonical Encoding Profile 1](canonical-1.md) defines deterministic bytes for core values. It is optional and does not change core syntax or ordinary serialization.
