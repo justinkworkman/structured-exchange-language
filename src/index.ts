@@ -1,6 +1,6 @@
-import { isNativeScalar, parseNativeScalar, defaultExactNumberDigits, type NativeKind, type ExtendedValue } from "./native-scalars.js";
+import { isNativeScalar, parseNativeScalar, nativeInline, nativePayload, defaultExactNumberDigits, type NativeKind, type ExtendedValue } from "./native-scalars.js";
 export * from "./native-scalars.js";
-export const defaultLimits = Object.freeze({maxInputBytes:16777216,maxOutputBytes:16777216,maxDepth:128,maxNodes:1000000,maxStringLength:1048576,maxArrayElements:100000,maxObjectMembers:10000,maxTableRows:100000,maxTableColumns:1024});
+export const defaultLimits = Object.freeze({maxInputBytes:16777216,maxOutputBytes:16777216,maxDepth:128,maxNodes:1000000,maxStringLength:1048576,maxArrayElements:100000,maxObjectMembers:10000,maxTableRows:100000,maxTableColumns:1024,maxExactNumberDigits:defaultExactNumberDigits});
 export type ResourceLimits = { [K in keyof typeof defaultLimits]?: number };
 export interface ParseOptions { limits?: ResourceLimits }
 export interface StringifyOptions extends ParseOptions { tables?: boolean }
@@ -45,13 +45,13 @@ class Budget {
   string(s:string):string {if(s.length>this.maxStringLength)throw new ResourceLimitError("maxStringLength");return s;}
   output(s:string):string {this.bytes+=utf8(s);if(this.bytes>this.maxOutputBytes)throw new ResourceLimitError("maxOutputBytes");return s;}
 }
-export type Value = null | boolean | number | string | Value[] | { [key: string]: Value };
+export type Value = ExtendedValue;
 const ident = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const reserved = new Set(["true","false","null","NaN","Infinity"]);
 const bare = (s: string): boolean => ident.test(s) && !reserved.has(s);
 class Parser {
   private i = 0;
-  constructor(private readonly s: string, private readonly budget: Budget, private readonly exactDigits?: number) {}
+  constructor(private readonly s: string, private readonly budget: Budget, private readonly exactDigits: number) {}
   private fail(message: string): never { throw new SyntaxError(message + " at offset " + this.i); }
   private ws(): boolean {
     let newline = false;
@@ -122,7 +122,7 @@ class Parser {
       if (!this.take("]")) { do { this.budget.check("maxArrayElements",a.length+1); a.push(this.value(depth+1)); } while (this.take(",")); this.need("]"); }
       return a;
     }
-    if(this.exactDigits!==undefined&&this.s[this.i]==="@"&&!this.s.startsWith("@table",this.i)){
+    if(this.s[this.i]==="@"&&!this.s.startsWith("@table",this.i)){
       this.i++; const tag=this.match(this.word);
       this.need("(");
       if(tag==="array"){
@@ -171,17 +171,19 @@ class Parser {
   }
   parse(): ExtendedValue { const v = this.value(0); this.ws(); if (this.i !== this.s.length) this.fail("Unexpected input"); return v; }
 }
-export function parse(s: string, options: ParseOptions = {}): Value { const limits=policy(options.limits); const b=new Budget(limits); b.check("maxInputBytes",s.length); if(s.length>Math.floor(limits.maxInputBytes/3))b.check("maxInputBytes",utf8(s)); return new Parser(s,b).parse() as Value; }
+export function parse(s: string, options: ParseOptions = {}): Value { const limits=policy(options.limits); const b=new Budget(limits); b.check("maxInputBytes",s.length); if(s.length>Math.floor(limits.maxInputBytes/3))b.check("maxInputBytes",utf8(s)); return new Parser(s,b,limits.maxExactNumberDigits).parse(); }
 const key = (k: string) => ident.test(k) ? k : JSON.stringify(k);
 function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !isNativeScalar(v) && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
 export function stringify(v: Value, options: boolean | StringifyOptions = true): string {
   return encode(v,options,false);
 }
 /** Canonical Encoding Profile 1 (sxl-core-0.2-canonical-1). */
-export function canonicalize(v: Value, options: ParseOptions = {}): string {
-  return encode(v,{limits:options.limits,tables:false},true);
+export interface CanonicalOptions extends ParseOptions { profile?: "sxl-core-0.2-canonical-1" | "native-types-draft-1" }
+export function canonicalize(v: Value, options: CanonicalOptions = {}): string {
+  if(options.profile!==undefined&&options.profile!=="sxl-core-0.2-canonical-1"&&options.profile!=="native-types-draft-1")throw new TypeError("Unknown canonical profile");
+  return encode(v,{limits:options.limits,tables:false},true,options.profile==="native-types-draft-1");
 }
-function encode(v: Value, options: boolean | StringifyOptions, canonical: boolean): string {
+function encode(v: Value, options: boolean | StringifyOptions, canonical: boolean, nativeAllowed=!canonical): string {
   const tables=typeof options==="boolean"?options:options.tables??true;
   const b=new Budget(policy(typeof options==="boolean"?undefined:options.limits));
   const active=new Set<object>();
@@ -194,6 +196,12 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
     if(typeof x==="string"){b.string(x);write(bare(x)?x:JSON.stringify(x));return;}
     if(x===null||typeof x==="boolean"){write(JSON.stringify(x));return;}
     if(typeof x==="number"){if(!Number.isFinite(x))throw new TypeError("Nonfinite number");write(Object.is(x,-0)?"-0":String(x));return;}
+    if(isNativeScalar(x)){
+      if(!nativeAllowed)throw new TypeError("Native scalar unsupported by canonical profile 1");
+      const payload=nativePayload(x);
+      if(x.kind==="int"||x.kind==="decimal")b.check("maxExactNumberDigits",payload.replace(/[-.]/g,"").length);
+      write(nativeInline(x));return;
+    }
     if(typeof x!=="object")throw new TypeError("Unsupported value");
     if(active.has(x))throw new TypeError("Cycle");
     active.add(x);
@@ -228,14 +236,16 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
   emit(v,0);return chunks.join("");
 }
 export function fromJSON(json: string): string { return stringify(JSON.parse(json)); }
-export function toJSON(sxl: string): string { return JSON.stringify(parse(sxl)); }
-
-export interface ExtendedParseOptions { limits?: ResourceLimits & {maxExactNumberDigits?:number} }
-/** Experimental native-types draft parser. */
-export function parseExtended(s:string,options:ExtendedParseOptions={}):ExtendedValue {
-  const {maxExactNumberDigits=defaultExactNumberDigits,...core}=options.limits??{};
-  if(!Number.isSafeInteger(maxExactNumberDigits)||maxExactNumberDigits<0)throw new TypeError("Invalid maxExactNumberDigits");
-  const limits=policy(core),b=new Budget(limits);
-  b.check("maxInputBytes",s.length);if(s.length>Math.floor(limits.maxInputBytes/3))b.check("maxInputBytes",utf8(s));
-  return new Parser(s,b,maxExactNumberDigits).parse();
+export class NativeJSONError extends TypeError {
+  constructor(public readonly location:string){super("Native scalar cannot be projected to JSON at "+location);this.name="NativeJSONError";}
+}
+export function toJSON(sxl:string,options:{native?:"reject"|"string"}={}):string {
+  if(options.native!==undefined&&options.native!=="reject"&&options.native!=="string")throw new TypeError("Unknown JSON projection");
+  function project(v:Value,path:string):unknown {
+    if(isNativeScalar(v)){if(options.native!=="string")throw new NativeJSONError(path);return nativePayload(v);}
+    if(Array.isArray(v))return v.map((x,i)=>project(x,path+"/"+i));
+    if(record(v))return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,project(x,path+"/"+k.replace(/~/g,"~0").replace(/\//g,"~1"))]));
+    return v;
+  }
+  return JSON.stringify(project(parse(sxl),""));
 }
