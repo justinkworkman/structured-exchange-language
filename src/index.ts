@@ -1,4 +1,4 @@
-import { isNativeScalar } from "./native-scalars.js";
+import { isNativeScalar, parseNativeScalar, defaultExactNumberDigits, type NativeKind, type ExtendedValue } from "./native-scalars.js";
 export * from "./native-scalars.js";
 export const defaultLimits = Object.freeze({maxInputBytes:16777216,maxOutputBytes:16777216,maxDepth:128,maxNodes:1000000,maxStringLength:1048576,maxArrayElements:100000,maxObjectMembers:10000,maxTableRows:100000,maxTableColumns:1024});
 export type ResourceLimits = { [K in keyof typeof defaultLimits]?: number };
@@ -51,7 +51,7 @@ const reserved = new Set(["true","false","null","NaN","Infinity"]);
 const bare = (s: string): boolean => ident.test(s) && !reserved.has(s);
 class Parser {
   private i = 0;
-  constructor(private readonly s: string, private readonly budget: Budget) {}
+  constructor(private readonly s: string, private readonly budget: Budget, private readonly exactDigits?: number) {}
   private fail(message: string): never { throw new SyntaxError(message + " at offset " + this.i); }
   private ws(): boolean {
     let newline = false;
@@ -87,13 +87,30 @@ class Parser {
     if (m === undefined) this.fail("Expected key");
     return this.budget.string(m);
   }
-  private value(depth: number): Value {
+  private declaration(): {kind:NativeKind; nullable:boolean} {
+    this.ws(); const kind=this.match(this.word);
+    if(kind!=="date"&&kind!=="timestamp"&&kind!=="int"&&kind!=="decimal")this.fail("Unknown native type");
+    return {kind,nullable:this.take("?")};
+  }
+  private payload(kind:NativeKind, quoted:boolean, nullable=false): ExtendedValue {
+    this.ws();
+    const token=this.match(quoted?/"[0-9T Z:+.\-]*"/y:/[^ \t\r\n,|\])]+/y);
+    if(token===undefined)this.fail("Expected native payload");
+    if(nullable&&token==="null")return null;
+    return parseNativeScalar(kind,quoted?token.slice(1,-1):token,this.exactDigits);
+  }
+  private typedCell(decl:{kind:NativeKind;nullable:boolean}|undefined,depth:number):ExtendedValue {
+    if(!decl)return this.value(depth);
+    this.budget.node(depth);
+    return this.payload(decl.kind,false,decl.nullable);
+  }
+  private value(depth: number): ExtendedValue {
     if (depth > 128) this.fail("Nesting limit");
     this.budget.node(depth);
     this.ws();
     if (this.s[this.i] === '"') return this.string();
     if (this.s[this.i] === "{") { this.i++;
-      const pairs: [string, Value][] = []; const seen = new Set<string>();
+      const pairs: [string, ExtendedValue][] = []; const seen = new Set<string>();
       if (!this.take("}")) {
         do { this.budget.check("maxObjectMembers",pairs.length+1); const k = this.key(); if (seen.has(k)) this.fail("Duplicate key"); seen.add(k); this.need(":"); pairs.push([k,this.value(depth+1)]); } while (this.take(","));
         this.need("}");
@@ -101,20 +118,37 @@ class Parser {
       return Object.fromEntries(pairs);
     }
     if (this.s[this.i] === "[") { this.i++;
-      const a: Value[] = [];
+      const a: ExtendedValue[] = [];
       if (!this.take("]")) { do { this.budget.check("maxArrayElements",a.length+1); a.push(this.value(depth+1)); } while (this.take(",")); this.need("]"); }
       return a;
     }
+    if(this.exactDigits!==undefined&&this.s[this.i]==="@"&&!this.s.startsWith("@table",this.i)){
+      this.i++; const tag=this.match(this.word);
+      this.need("(");
+      if(tag==="array"){
+        const decl=this.declaration();this.need(")");this.need("[");
+        const values:ExtendedValue[]=[];
+        if(!this.take("]")){
+          do {this.budget.check("maxArrayElements",values.length+1);values.push(this.typedCell(decl,depth+1));}while(this.take(","));
+          this.need("]");
+        }
+        return values;
+      }
+      if(tag!=="date"&&tag!=="timestamp"&&tag!=="int"&&tag!=="decimal")this.fail("Unknown native tag");
+      const result=this.payload(tag,tag==="date"||tag==="timestamp");this.need(")");return result;
+    }
     if (this.s.startsWith("@table",this.i)) { this.i += 6;
-      this.need("("); this.budget.check("maxTableColumns",1); this.budget.check("maxObjectMembers",1); const keys = [this.key()];
-      while (this.take(",")) { this.budget.check("maxTableColumns",keys.length+1); this.budget.check("maxObjectMembers",keys.length+1); keys.push(this.key()); }
+      this.need("("); this.budget.check("maxTableColumns",1); this.budget.check("maxObjectMembers",1); const declarations: ({kind:NativeKind;nullable:boolean}|undefined)[]=[];
+      const column=()=>{const k=this.key();declarations.push(this.exactDigits!==undefined&&this.take(":")?this.declaration():undefined);return k;};
+      const keys = [column()];
+      while (this.take(",")) { this.budget.check("maxTableColumns",keys.length+1); this.budget.check("maxObjectMembers",keys.length+1); keys.push(column()); }
       if (new Set(keys).size !== keys.length) this.fail("Duplicate column");
-      this.need(")"); this.need("["); const rows: Value[] = [];
+      this.need(")"); this.need("["); const rows: ExtendedValue[] = [];
       if (this.take("]")) return rows;
       while (true) {
         this.budget.check("maxTableRows",rows.length+1); this.budget.check("maxArrayElements",rows.length+1); this.budget.node(depth+1);
-        const cells = [this.value(depth+2)];
-        for (let j=1;j<keys.length;j++) { this.need("|"); cells.push(this.value(depth+2)); }
+        const cells = [this.typedCell(declarations[0],depth+2)];
+        for (let j=1;j<keys.length;j++) { this.need("|"); cells.push(this.typedCell(declarations[j],depth+2)); }
         rows.push(Object.fromEntries(keys.map((k,j)=>[k,cells[j]])));
         const space = this.ws();
         if (this.take("]")) return rows;
@@ -135,9 +169,9 @@ class Parser {
     if (!Number.isFinite(v)) this.fail("Nonfinite number");
     return v;
   }
-  parse(): Value { const v = this.value(0); this.ws(); if (this.i !== this.s.length) this.fail("Unexpected input"); return v; }
+  parse(): ExtendedValue { const v = this.value(0); this.ws(); if (this.i !== this.s.length) this.fail("Unexpected input"); return v; }
 }
-export function parse(s: string, options: ParseOptions = {}): Value { const limits=policy(options.limits); const b=new Budget(limits); b.check("maxInputBytes",s.length); if(s.length>Math.floor(limits.maxInputBytes/3))b.check("maxInputBytes",utf8(s)); return new Parser(s,b).parse(); }
+export function parse(s: string, options: ParseOptions = {}): Value { const limits=policy(options.limits); const b=new Budget(limits); b.check("maxInputBytes",s.length); if(s.length>Math.floor(limits.maxInputBytes/3))b.check("maxInputBytes",utf8(s)); return new Parser(s,b).parse() as Value; }
 const key = (k: string) => ident.test(k) ? k : JSON.stringify(k);
 function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !isNativeScalar(v) && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
 export function stringify(v: Value, options: boolean | StringifyOptions = true): string {
@@ -195,3 +229,13 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
 }
 export function fromJSON(json: string): string { return stringify(JSON.parse(json)); }
 export function toJSON(sxl: string): string { return JSON.stringify(parse(sxl)); }
+
+export interface ExtendedParseOptions { limits?: ResourceLimits & {maxExactNumberDigits?:number} }
+/** Experimental native-types draft parser. */
+export function parseExtended(s:string,options:ExtendedParseOptions={}):ExtendedValue {
+  const {maxExactNumberDigits=defaultExactNumberDigits,...core}=options.limits??{};
+  if(!Number.isSafeInteger(maxExactNumberDigits)||maxExactNumberDigits<0)throw new TypeError("Invalid maxExactNumberDigits");
+  const limits=policy(core),b=new Budget(limits);
+  b.check("maxInputBytes",s.length);if(s.length>Math.floor(limits.maxInputBytes/3))b.check("maxInputBytes",utf8(s));
+  return new Parser(s,b,maxExactNumberDigits).parse();
+}
