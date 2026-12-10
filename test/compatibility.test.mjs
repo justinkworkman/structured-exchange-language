@@ -15,7 +15,7 @@ test('approved native directives are Core data, not version negotiation',()=>{
  const value=parse(source);
  assert.equal(stringify(value),source);
  assert.throws(()=>canonicalize(value),TypeError);
- assert.equal(canonicalize(value,{profile:"native-types-draft-1"}),source);
+ assert.equal(canonicalize(value,{profile:"sxl-core-0.3-canonical-1"}),source);
 });
 test('canonical text remains ordinary core data with stable bytes',()=>{
  const value=parse('@table(z,a)[1|2]');
