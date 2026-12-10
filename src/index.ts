@@ -194,9 +194,10 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
   const write=(s:string)=>{chunks.push(b.output(s));};
   const emitKey=(k:string)=>write(key(b.string(k)));
   type Declaration={kind:NativeKind;nullable:boolean;savings:number};
-  function declaration(values:Iterable<Value>):Declaration|undefined {
+  function declaration(values:Value[],column?:string):Declaration|undefined {
     let kind:NativeKind|undefined,nullable=false,savings=0;
-    for(const v of values){
+    for(let i=0;i<values.length;i++){
+      const v=column===undefined?values[i]:(values[i] as {[key:string]:Value})[column];
       if(v===null){nullable=true;continue;}
       if(!isNativeScalar(v)||(kind!==undefined&&kind!==v.kind))return undefined;
       kind=v.kind;
@@ -242,21 +243,19 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
           const sameKeys=(r:Value):r is {[key:string]:Value}=>{
             if(!record(r))return false;
             const actual=Object.keys(r);
-            return actual.length===keys.length&&actual.every((k,i)=>k===keys[i]);
+            if(actual.length!==keys.length)return false;
+            for(let i=0;i<keys.length;i++)if(actual[i]!==keys[i])return false;
+            return true;
           };
           if(keys.length&&x.every(sameKeys)){
             b.check("maxTableColumns",keys.length);b.check("maxTableRows",x.length);
             // Reject impossible node budgets before scanning candidate columns.
             b.remainingNodes(x.length*(keys.length+1));
             const rows:Value[]=x;
-            const declarations=keys.map(k=>{
-              if(!structural)return undefined;
-              function* column():Iterable<Value>{
-                for(const row of rows){const r=row as {[key:string]:Value};yield r[k];}
-              }
-              const d=declaration(column());
+            const declarations=structural?keys.map(k=>{
+              const d=declaration(rows,k);
               return d&&d.savings>1+declText(d).length?d:undefined;
-            });
+            }):[];
             write("@table(");keys.forEach((k,i)=>{if(i)write(",");emitKey(k);const d=declarations[i];if(d)write(":"+declText(d));});write(")[\n");
             for(let i=0;i<x.length;i++){
               const row=x[i];if(!record(row))throw new TypeError("Unsupported table row");
