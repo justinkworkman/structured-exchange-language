@@ -48,3 +48,12 @@ test("consolidated native metadata preserves zero and rejects forged identities"
   else assert.throws(()=>stringify(v,{limits:{maxExactNumberDigits:0}}),limit("maxExactNumberDigits"));
  }
 });
+
+test("serializer byte accounting preserves exact UTF-8 boundaries",()=>{
+ for(const v of [null,true,false,["é","😀","\\","\ud800"],{label:"漢字",items:[parse("@int(123)"),parse('@date("2024-02-29")')]}]){
+  const wire=stringify(v),bytes=Buffer.byteLength(wire);
+  assert.equal(stringify(v,{limits:{maxOutputBytes:bytes}}),wire);
+  assert.throws(()=>stringify(v,{limits:{maxOutputBytes:bytes-1}}),limit("maxOutputBytes"));
+  assert.deepEqual(parse(wire),v);
+ }
+});
