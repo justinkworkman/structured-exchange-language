@@ -1,4 +1,4 @@
-import { isNativeScalar, parseNativeScalar, nativeInline, nativePayload, nativeExactDigits, defaultExactNumberDigits, type NativeKind, type ExtendedValue } from "./native-scalars.js";
+import { isNativeScalar, parseNativeScalar, nativePayload, nativeExactDigits, defaultExactNumberDigits, type NativeKind, type ExtendedValue } from "./native-scalars.js";
 export * from "./native-scalars.js";
 export const defaultLimits = Object.freeze({maxInputBytes:16777216,maxOutputBytes:16777216,maxDepth:128,maxNodes:1000000,maxStringLength:1048576,maxArrayElements:100000,maxObjectMembers:10000,maxTableRows:100000,maxTableColumns:1024,maxExactNumberDigits:defaultExactNumberDigits});
 export type ResourceLimits = { [K in keyof typeof defaultLimits]?: number };
@@ -215,7 +215,7 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
       if(!nativeAllowed)throw new TypeError("Native scalar unsupported by canonical profile 1");
       b.check("maxExactNumberDigits",nativeExactDigits(x));
       const payload=nativePayload(x);
-      write(typed?payload:nativeInline(x));return;
+      write(typed?payload:"@"+x.kind+"("+(x.kind==="date"||x.kind==="timestamp"?JSON.stringify(payload):payload)+")");return;
     }
     if(typeof x!=="object")throw new TypeError("Unsupported value");
     if(active.has(x))throw new TypeError("Cycle");
@@ -237,8 +237,12 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
         if(tables&&record(first)){
           const keys=Object.keys(first);
           b.check("maxObjectMembers",keys.length);
-          const signature=JSON.stringify(keys);
-          if(keys.length&&x.every(r=>record(r)&&JSON.stringify(Object.keys(r))===signature)){
+          const sameKeys=(r:Value):r is {[key:string]:Value}=>{
+            if(!record(r))return false;
+            const actual=Object.keys(r);
+            return actual.length===keys.length&&actual.every((k,i)=>k===keys[i]);
+          };
+          if(keys.length&&x.every(sameKeys)){
             b.check("maxTableColumns",keys.length);b.check("maxTableRows",x.length);
             // Reject impossible node budgets before scanning candidate columns.
             b.remainingNodes(x.length*(keys.length+1));
@@ -246,7 +250,7 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
             const declarations=keys.map(k=>{
               if(!structural)return undefined;
               function* column():Iterable<Value>{
-                for(const row of rows){if(!record(row))throw new TypeError("Unsupported table row");const r:{[key:string]:Value}=row;yield r[k];}
+                for(const row of rows){const r=row as {[key:string]:Value};yield r[k];}
               }
               const d=declaration(column());
               return d&&d.savings>1+declText(d).length?d:undefined;
