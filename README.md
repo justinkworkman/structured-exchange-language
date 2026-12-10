@@ -85,3 +85,7 @@ See the [provider-neutral evaluation pilot](docs/llm-evaluation.md) for reproduc
 ## Resource policies
 
 The development SDK supports configurable parser and serializer budgets and a dedicated ResourceLimitError. See [resource limits](docs/resource-limits.md) for defaults, compatibility and security boundaries. These changes are not yet published.
+
+## Canonical encoding
+
+The development branch implements the optional [Canonical Encoding Profile 1](spec/canonical-1.md) via `canonicalize(value, {limits})`. It sorts object keys, expands tables and emits deterministic UTF-8 text without changing ordinary serialization. This API is not yet in the published 0.3.0 package. The candidate SDKs passed 68,988 cross-platform byte comparisons; finite test coverage does not prove universal conformance.
