@@ -1,0 +1,32 @@
+name: Dependency audit
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Audit locked dependencies
+        shell: bash
+        run: |
+          set +e
+          npm audit --package-lock-only --json > audit-all.json
+          all=$?
+          npm audit --package-lock-only --omit=dev --json > audit-runtime.json
+          runtime=$?
+          cat audit-all.json audit-runtime.json
+          echo "Full audit exit: $all; runtime audit exit: $runtime"
+          exit $((all || runtime))
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-audit
+          path: audit-*.json
