@@ -33,3 +33,7 @@ The [portable core 0.2 corpus](../conformance/core-0.2.json) supplies valid and 
 
 ## Optional canonical encoding
 [Canonical Encoding Profile 1](canonical-1.md) defines deterministic bytes for core values. It is optional and does not change core syntax or ordinary serialization.
+
+## Compatibility and versioning
+
+See the [compatibility and versioning policy](compatibility.md). Core 0.2 syntax and decoded values are unchanged.

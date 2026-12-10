@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parse,stringify,canonicalize,ResourceLimitError} from '../dist/index.js';
+
+test('metadata-like keys remain ordinary data',()=>{
+ const value=parse('{version:"9.9",specVersion:"0.2",profile:unknown,requiredProfiles:[future],type:date}');
+ assert.deepEqual(value,{version:'9.9',specVersion:'0.2',profile:'unknown',requiredProfiles:['future'],type:'date'});
+ assert.deepEqual(parse(stringify(value)),value);
+});
+test('core does not auto-detect or accept future directives',()=>{
+ for(const source of ['@version("0.2"){id:1}','@date("2026-12-10")','@schema(x){id:1}','@ref(x)','@table(id)[1] @version("0.2")']) assert.throws(()=>parse(source),SyntaxError,source);
+});
+test('canonical text remains ordinary core data with stable bytes',()=>{
+ const value=parse('@table(z,a)[1|2]');
+ assert.equal(canonicalize(value),'[{a:2,z:1}]');
+ assert.deepEqual(parse(canonicalize(value)),value);
+ assert.equal(canonicalize(parse('-0')),'-0');
+ assert.equal(canonicalize(parse('{version:"9.9",profile:unknown}')),'{profile:unknown,version:"9.9"}');
+});
+test('resource rejection does not trigger alternate parsing',()=>{
+ assert.throws(()=>parse('[1,2]',{limits:{maxArrayElements:1}}),ResourceLimitError);
+ assert.deepEqual(parse('[1,2]',{limits:{maxArrayElements:2}}),[1,2]);
+});

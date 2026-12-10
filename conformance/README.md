@@ -1,6 +1,6 @@
 # SXL core conformance
 
-The UTF-8 JSON file [core-0.2.json](core-0.2.json) is a language-independent test corpus for [SXL core 0.2](../spec/core.md), not npm package version 0.3.0. The specification takes precedence over fixtures if they disagree.
+The UTF-8 JSON file [core-0.2.json](core-0.2.json) is a language-independent test corpus for [SXL core 0.2](../spec/core.md), independent of SDK package versions. The specification takes precedence over fixtures if they disagree.
 
 ## Format version 1
 
@@ -23,3 +23,5 @@ The TypeScript adapter additionally tests JSON conversion and serialization with
 Run the reference adapter with npm ci followed by npm test, or npm run build followed by node --test test/conformance.test.mjs.
 
 The corpus is a baseline, not exhaustive proof of correctness or security. It does not require a particular API, runtime, error class, serializer formatting or implementation language. Existing fixture IDs should remain stable; add regression cases when defects are found. Version incompatible corpus format changes separately from language revisions. The fixtures are covered by the repository Apache-2.0 license.
+
+See the [compatibility policy](../spec/compatibility.md). Fixture format versions and language versions are independent; a new language contract needs its own identified fixtures.

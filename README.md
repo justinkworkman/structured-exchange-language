@@ -23,7 +23,7 @@ Tables decode to arrays of objects. ASCII identifier strings may be bare except 
 | --- | --- | --- | --- |
 | TypeScript / JavaScript | [sxl-lang/sxl](https://github.com/sxl-lang/sxl) | [@sxl-lang/core](https://www.npmjs.com/package/@sxl-lang/core) | 0.2 |
 | C# / .NET | [sxl-lang/sxl-dotnet](https://github.com/sxl-lang/sxl-dotnet) | [Sxl.Core 0.2.0](https://www.nuget.org/packages/Sxl.Core/0.2.0) | 0.2 |
-| PowerShell (built on .NET SDK) | [sxl-lang/sxl-powershell](https://github.com/sxl-lang/sxl-powershell) | [SXL 0.1.0](https://www.powershellgallery.com/packages/SXL/0.1.0) | 0.2 |
+| PowerShell (built on .NET SDK) | [sxl-lang/sxl-powershell](https://github.com/sxl-lang/sxl-powershell) | [SXL 0.2.0](https://www.powershellgallery.com/packages/SXL/0.2.0) | 0.2 |
 
 Install the PowerShell module with `Install-PSResource -Name SXL -Repository PSGallery` in PowerShell 7.4 or newer. It reuses Sxl.Core rather than implementing a separate parser.
 
@@ -84,8 +84,12 @@ See the [provider-neutral evaluation pilot](docs/llm-evaluation.md) for reproduc
 
 ## Resource policies
 
-The 0.4.0 SDK supports configurable parser and serializer budgets and a dedicated ResourceLimitError. See [resource limits](docs/resource-limits.md) for defaults, compatibility and security boundaries. These changes are included in the 0.4.0 release candidate; large documents may require overrides.
+The 0.4.0 SDK supports configurable parser and serializer budgets and a dedicated ResourceLimitError. See [resource limits](docs/resource-limits.md) for defaults, compatibility and security boundaries. These changes are included in the published 0.4.0 release; large documents may require overrides.
 
 ## Canonical encoding
 
-Version 0.4.0 implements the optional [Canonical Encoding Profile 1](spec/canonical-1.md) via `canonicalize(value, {limits})`. It sorts object keys, expands tables and emits deterministic UTF-8 text without changing ordinary serialization. This API is absent from 0.3.0. Install 0.4.0 after publication. The candidate SDKs passed 68,988 cross-platform byte comparisons; finite test coverage does not prove universal conformance.
+Version 0.4.0 implements the optional [Canonical Encoding Profile 1](spec/canonical-1.md) via `canonicalize(value, {limits})`. It sorts object keys, expands tables and emits deterministic UTF-8 text without changing ordinary serialization. This API is absent from 0.3.0. Install the published 0.4.0 release. The candidate SDKs passed 68,988 cross-platform byte comparisons; finite test coverage does not prove universal conformance.
+
+## Compatibility and versioning
+
+See the [compatibility policy](spec/compatibility.md) for separate language, package and profile identifiers, explicit version selection and migration boundaries. No document header or new syntax is introduced.
