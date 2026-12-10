@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, openSync, closeSync, readSync } from "node:fs";
 import { TextDecoder } from "node:util";
-import { parse, stringify, defaultLimits, ResourceLimitError } from "../dist/index.js";
+import { parse, stringify, toJSON, defaultLimits, ResourceLimitError } from "../dist/index.js";
 
 const help = `Usage: sxl <command> [file|-] [options]
 
@@ -14,6 +14,7 @@ Commands:
 Options:
   --no-tables  Disable tables (format, from-json)
   --pretty     Indent JSON output (to-json)
+  --native-as-string  Explicit lossy native payload projection (to-json)
   --help       Show help
   --version    Show package version
   --           End options (for filenames starting with -)
@@ -64,11 +65,12 @@ function main(args) {
   }
   const command = args.shift();
   if (!["validate","format","from-json","to-json"].includes(command)) return usage("Expected a valid command");
-  let file, tables = true, pretty = false, options = true;
+  let file, tables = true, pretty = false, native = "reject", options = true;
   for (const arg of args) {
     if (options && arg === "--") { options = false; continue; }
     if (options && arg === "--help") { process.stdout.write(help); return 0; }
     if (options && arg === "--no-tables" && ["format","from-json"].includes(command)) { tables = false; continue; }
+    if (options && arg === "--native-as-string" && command === "to-json") { native = "string"; continue; }
     if (options && arg === "--pretty" && command === "to-json") { pretty = true; continue; }
     if (options && arg.startsWith("-") && arg !== "-") return usage("Unknown or inapplicable option: " + arg);
     if (file !== undefined) return usage("Expected at most one input file");
@@ -79,9 +81,15 @@ function main(args) {
   try {
     input = new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(boundedRead(file));
     if (input.startsWith("\uFEFF")) input = input.slice(1);
-    const value = command === "from-json" ? JSON.parse(input) : parse(input);
-    if (command === "validate") return 0;
-    const output = command === "to-json" ? JSON.stringify(value, null, pretty ? 2 : undefined) : stringify(value, tables);
+    let output;
+    if (command === "to-json") {
+      output = toJSON(input, {native});
+      if (pretty) output = JSON.stringify(JSON.parse(output), null, 2);
+    } else {
+      const value = command === "from-json" ? JSON.parse(input) : parse(input);
+      if (command === "validate") return 0;
+      output = stringify(value, tables);
+    }
     if (Buffer.byteLength(output) > defaultLimits.maxOutputBytes) throw new ResourceLimitError("maxOutputBytes");
     process.stdout.write(output + "\n");
     return 0;
