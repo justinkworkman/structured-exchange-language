@@ -30,4 +30,4 @@ Core 0.2 remains unchanged. TypeScript 0.4.0, .NET 0.2.0 and PowerShell 0.2.0 ar
 
 ## Current candidate milestone — PR40
 
-Core 0.3 and its canonical profile are finalized in the candidate branch. TypeScript native values, structural encoding and versioned fixtures are implemented; historical SDKs remain published. Finish PR40 documentation, CLI conversion correction, dependency review and CI before owner-authorized merge. Then implement independent .NET and PowerShell support, verify cross-SDK conformance, and prepare coordinated release. Specification/TypeScript repository separation remains a proposed later milestone.
+Core 0.3 and its canonical profile are finalized in the candidate branch. TypeScript native values, structural encoding and versioned fixtures are implemented; historical SDKs remain published. Finish PR40 dependency review and CI before owner-authorized merge. Then implement independent .NET and PowerShell support, verify cross-SDK conformance, and prepare coordinated release. Specification/TypeScript repository separation remains a proposed later milestone.
