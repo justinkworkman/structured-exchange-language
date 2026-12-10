@@ -10,4 +10,8 @@ benchmarks/datasets.mjs defines deterministic synthetic and actual configuration
 Semantic identity, references, units and provenance are separate from data. Intent and state operations are declarative and require independent validation, authorization, execution and audit.
 
 ## Known risks
-Table depth accounting and record prototype checks were corrected in 0.2. Cursor scanning reduces allocation overhead. Resource exhaustion remains a concern. No general resource budget or execution engine is implemented. Do not treat the draft as hardened for hostile production inputs.
+Table depth accounting and record prototype checks were corrected in 0.2. Cursor scanning reduces allocation overhead. Resource exhaustion remains a concern. Configurable resource budgets are implemented; no execution engine is implemented. Do not treat the draft as hardened for hostile production inputs.
+
+## Core 0.3 candidate
+
+`src/native-scalars.ts` provides immutable branded native values, exact bigint coefficients and integer calendar fields. `src/index.ts` uses a unified parser and serializer, local typed declarations, strict JSON conversion and explicit canonical profiles. The historical profile remains default. The language contract is defined in spec/core-0.3.md, not by TypeScript internals. Independent .NET conformance is pending. Repository separation is proposed, not yet implemented.
