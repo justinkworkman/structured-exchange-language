@@ -218,7 +218,8 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
             b.check("maxTableColumns",keys.length);b.check("maxTableRows",x.length);
             write("@table(");keys.forEach((k,i)=>{if(i)write(",");emitKey(k);});write(")[\n");
             for(let i=0;i<x.length;i++){
-              const r=x[i];if(!record(r))throw new TypeError("Unsupported table row");
+              const row=x[i];if(!record(row))throw new TypeError("Unsupported table row");
+              const r: {[key:string]:Value}=row;
               if(active.has(r))throw new TypeError("Cycle");
               b.node(depth+1);active.add(r);
               try{keys.forEach((k,j)=>{if(j)write("|");emit(r[k],depth+2);});write("\n");}finally{active.delete(r);}
