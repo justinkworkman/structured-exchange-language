@@ -25,3 +25,7 @@ Run the reference adapter with npm ci followed by npm test, or npm run build fol
 The corpus is a baseline, not exhaustive proof of correctness or security. It does not require a particular API, runtime, error class, serializer formatting or implementation language. Existing fixture IDs should remain stable; add regression cases when defects are found. Version incompatible corpus format changes separately from language revisions. The fixtures are covered by the repository Apache-2.0 license.
 
 See the [compatibility policy](../spec/compatibility.md). Fixture format versions and language versions are independent; a new language contract needs its own identified fixtures.
+
+## Core 0.3 native fixtures
+
+`core-0.3.json` supplements the unchanged historical Core 0.2 fixtures. Its contract is `0.3`, format `sxl-core-0.3-fixtures-1`, and canonicalProfile `sxl-core-0.3-canonical-1`. Parse every valid source, compare canonical text exactly, reparse canonical text and verify semantic equality, and round-trip ordinary serialization. Reject every invalid source as syntax failure. `native:false` identifies decoded historical-only values; historical canonical encoding must accept these and produce the same bytes. Other valid cases contain native values and historical canonical encoding must reject them. The optional kind, expandedKinds and rows fields describe decoded shape. The draft fixture file is retained for historical research, not as a stable contract. Independent SDK runners must implement these checks without invoking the TypeScript parser.
