@@ -1,4 +1,4 @@
-import { isNativeScalar, parseNativeScalar, nativeInline, nativePayload, defaultExactNumberDigits, type NativeKind, type ExtendedValue } from "./native-scalars.js";
+import { isNativeScalar, parseNativeScalar, nativeInline, nativePayload, nativeExactDigits, defaultExactNumberDigits, type NativeKind, type ExtendedValue } from "./native-scalars.js";
 export * from "./native-scalars.js";
 export const defaultLimits = Object.freeze({maxInputBytes:16777216,maxOutputBytes:16777216,maxDepth:128,maxNodes:1000000,maxStringLength:1048576,maxArrayElements:100000,maxObjectMembers:10000,maxTableRows:100000,maxTableColumns:1024,maxExactNumberDigits:defaultExactNumberDigits});
 export type ResourceLimits = { [K in keyof typeof defaultLimits]?: number };
@@ -42,6 +42,7 @@ class Budget {
   }
   check(k:LimitName,n:number):void {if(n>this.limits[k])throw new ResourceLimitError(k);}
   node(depth:number):void {if(depth>this.maxDepth)throw new ResourceLimitError("maxDepth");if(++this.nodes>this.maxNodes)throw new ResourceLimitError("maxNodes");}
+  remainingNodes(n:number):void {if(n>this.maxNodes-this.nodes)throw new ResourceLimitError("maxNodes");}
   string(s:string):string {if(s.length>this.maxStringLength)throw new ResourceLimitError("maxStringLength");return s;}
   output(s:string):string {this.bytes+=utf8(s);if(this.bytes>this.maxOutputBytes)throw new ResourceLimitError("maxOutputBytes");return s;}
 }
@@ -212,8 +213,8 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
     if(typeof x==="number"){if(!Number.isFinite(x))throw new TypeError("Nonfinite number");write(Object.is(x,-0)?"-0":String(x));return;}
     if(isNativeScalar(x)){
       if(!nativeAllowed)throw new TypeError("Native scalar unsupported by canonical profile 1");
+      b.check("maxExactNumberDigits",nativeExactDigits(x));
       const payload=nativePayload(x);
-      if(x.kind==="int"||x.kind==="decimal")b.check("maxExactNumberDigits",payload.replace(/[-.]/g,"").length);
       write(typed?payload:nativeInline(x));return;
     }
     if(typeof x!=="object")throw new TypeError("Unsupported value");
@@ -223,6 +224,7 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
       if(Array.isArray(x)){
         b.check("maxArrayElements",x.length);
         for(let i=0;i<x.length;i++)if(!Object.hasOwn(x,i))throw new TypeError("Sparse array");
+        b.remainingNodes(x.length);
         if(structural){
           const d=declaration(x);
           if(d&&d.savings>8+declText(d).length){
@@ -238,6 +240,8 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
           const signature=JSON.stringify(keys);
           if(keys.length&&x.every(r=>record(r)&&JSON.stringify(Object.keys(r))===signature)){
             b.check("maxTableColumns",keys.length);b.check("maxTableRows",x.length);
+            // Reject impossible node budgets before scanning candidate columns.
+            b.remainingNodes(x.length*(keys.length+1));
             const rows:Value[]=x;
             const declarations=keys.map(k=>{
               if(!structural)return undefined;
