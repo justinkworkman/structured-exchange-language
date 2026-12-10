@@ -7,7 +7,7 @@ import {cpus} from 'node:os';
 import assert from 'node:assert/strict';
 const [root='corpus',...paths]=process.argv.slice(2);
 assert.equal(paths.length,3);
-const labels=['baseline','pass1','candidate'];
+const labels=['baseline','pass2','candidate'];
 const sdks=await Promise.all(paths.map(p=>import(pathToFileURL(resolve(p,'dist/index.js')).href)));
 const maps={'finance/transactions':{amountCents:'int'},'finance/invoices':{totalCents:'int',paidCents:'int'},'infrastructure/disk-capacity':{totalGB:'int',freeGB:'int'},'ecommerce/orders':{quantity:'int',unitCents:'int'},'itsm/changes':{window:'timestamp'},'itsm/sla-status':{targetMinutes:'int',elapsedMinutes:'int'},'infrastructure/server-inventory':{cpu:'int',ramGB:'int'}};
 const limits={maxNodes:3000000,maxInputBytes:67108864,maxOutputBytes:67108864};
