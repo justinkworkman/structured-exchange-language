@@ -3,7 +3,7 @@ export * from "./native-scalars.js";
 export const defaultLimits = Object.freeze({maxInputBytes:16777216,maxOutputBytes:16777216,maxDepth:128,maxNodes:1000000,maxStringLength:1048576,maxArrayElements:100000,maxObjectMembers:10000,maxTableRows:100000,maxTableColumns:1024,maxExactNumberDigits:defaultExactNumberDigits});
 export type ResourceLimits = { [K in keyof typeof defaultLimits]?: number };
 export interface ParseOptions { limits?: ResourceLimits }
-export interface StringifyOptions extends ParseOptions { tables?: boolean }
+export interface StringifyOptions extends ParseOptions { tables?: boolean; structural?: boolean }
 type LimitName = keyof typeof defaultLimits;
 export class ResourceLimitError extends RangeError {
   constructor(public readonly limit: LimitName) { super("Resource limit exceeded: "+limit); this.name="ResourceLimitError"; }
@@ -185,12 +185,26 @@ export function canonicalize(v: Value, options: CanonicalOptions = {}): string {
 }
 function encode(v: Value, options: boolean | StringifyOptions, canonical: boolean, nativeAllowed=!canonical): string {
   const tables=typeof options==="boolean"?options:options.tables??true;
+  const structural=!canonical&&(typeof options==="boolean"?options:options.structural??true);
   const b=new Budget(policy(typeof options==="boolean"?undefined:options.limits));
   const active=new Set<object>();
   const chunks:string[]=[];
   const write=(s:string)=>{chunks.push(b.output(s));};
   const emitKey=(k:string)=>write(key(b.string(k)));
-  function emit(x:Value,depth:number):void {
+  type Declaration={kind:NativeKind;nullable:boolean;savings:number};
+  function declaration(values:Iterable<Value>):Declaration|undefined {
+    let kind:NativeKind|undefined,nullable=false,savings=0;
+    for(const v of values){
+      if(v===null){nullable=true;continue;}
+      if(!isNativeScalar(v)||(kind!==undefined&&kind!==v.kind))return undefined;
+      kind=v.kind;
+      // All native payloads and tag punctuation are ASCII.
+      savings+=kind.length+3+(kind==="date"||kind==="timestamp"?2:0);
+    }
+    return kind===undefined?undefined:{kind,nullable,savings};
+  }
+  const declText=(d:Declaration)=>d.kind+(d.nullable?"?":"");
+  function emit(x:Value,depth:number,typed=false):void {
     if(depth>128)throw new RangeError("Nesting limit");
     b.node(depth);
     if(typeof x==="string"){b.string(x);write(bare(x)?x:JSON.stringify(x));return;}
@@ -200,7 +214,7 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
       if(!nativeAllowed)throw new TypeError("Native scalar unsupported by canonical profile 1");
       const payload=nativePayload(x);
       if(x.kind==="int"||x.kind==="decimal")b.check("maxExactNumberDigits",payload.replace(/[-.]/g,"").length);
-      write(nativeInline(x));return;
+      write(typed?payload:nativeInline(x));return;
     }
     if(typeof x!=="object")throw new TypeError("Unsupported value");
     if(active.has(x))throw new TypeError("Cycle");
@@ -209,6 +223,14 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
       if(Array.isArray(x)){
         b.check("maxArrayElements",x.length);
         for(let i=0;i<x.length;i++)if(!Object.hasOwn(x,i))throw new TypeError("Sparse array");
+        if(structural){
+          const d=declaration(x);
+          if(d&&d.savings>8+declText(d).length){
+            write("@array("+declText(d)+")[");
+            for(let i=0;i<x.length;i++){if(i)write(",");emit(x[i],depth+1,true);}
+            write("]");return;
+          }
+        }
         const first=x[0];
         if(tables&&record(first)){
           const keys=Object.keys(first);
@@ -216,13 +238,21 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
           const signature=JSON.stringify(keys);
           if(keys.length&&x.every(r=>record(r)&&JSON.stringify(Object.keys(r))===signature)){
             b.check("maxTableColumns",keys.length);b.check("maxTableRows",x.length);
-            write("@table(");keys.forEach((k,i)=>{if(i)write(",");emitKey(k);});write(")[\n");
+            const declarations=keys.map(k=>{
+              if(!structural)return undefined;
+              function* column():Iterable<Value>{
+                for(const row of x){if(!record(row))throw new TypeError("Unsupported table row");const r:{[key:string]:Value}=row;yield r[k];}
+              }
+              const d=declaration(column());
+              return d&&d.savings>1+declText(d).length?d:undefined;
+            });
+            write("@table(");keys.forEach((k,i)=>{if(i)write(",");emitKey(k);const d=declarations[i];if(d)write(":"+declText(d));});write(")[\n");
             for(let i=0;i<x.length;i++){
               const row=x[i];if(!record(row))throw new TypeError("Unsupported table row");
               const r: {[key:string]:Value}=row;
               if(active.has(r))throw new TypeError("Cycle");
               b.node(depth+1);active.add(r);
-              try{keys.forEach((k,j)=>{if(j)write("|");emit(r[k],depth+2);});write("\n");}finally{active.delete(r);}
+              try{keys.forEach((k,j)=>{if(j)write("|");emit(r[k],depth+2,declarations[j]!==undefined);});write("\n");}finally{active.delete(r);}
             }
             write("]");return;
           }
