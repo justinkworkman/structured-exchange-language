@@ -21,4 +21,6 @@ The central sxl-lang/sxl repository owns the normative specification and portabl
 
 ## Current implementations
 
-TypeScript: @sxl-lang/core, central repository. .NET: Sxl.Core 0.1.0, sxl-lang/sxl-dotnet, core 0.2. The .NET release uses GitHub Actions and NuGet trusted publishing. These requirements are the target policy; existing pipelines may require follow-up work to meet every requirement.
+TypeScript: @sxl-lang/core 0.4.0, central repository. .NET: Sxl.Core 0.2.0, sxl-lang/sxl-dotnet, core 0.2. PowerShell: SXL 0.2.0, sxl-lang/sxl-powershell, adapter over .NET, core 0.2. The .NET release uses GitHub Actions and NuGet trusted publishing. These requirements are the target policy; existing pipelines may require follow-up work to meet every requirement.
+
+See [language compatibility policy](../spec/compatibility.md). SDKs must distinguish supported core versions, optional profiles and resource policies in their documentation.
