@@ -13,6 +13,8 @@ export class ExactNumberLimitError extends RangeError {
   constructor(){super("Resource limit exceeded: maxExactNumberDigits");this.name="ExactNumberLimitError";}
 }
 const native = new WeakSet<object>();
+const exactDigits = new WeakMap<object,number>();
+export function nativeExactDigits(value:NativeScalar):number {if(!isNativeScalar(value))throw new TypeError("Expected native scalar");return exactDigits.get(value)??0;}
 export function isNativeScalar(value:unknown):value is NativeScalar {
   return typeof value==="object" && value!==null && native.has(value);
 }
@@ -56,10 +58,11 @@ export function parseNativeScalar(kind:NativeKind,payload:string,maxDigits=defau
   const unsigned=negative?payload.slice(1):payload;
   const [whole,fraction=""]=unsigned.split(".");
   if(whole.length+fraction.length>maxDigits)throw new ExactNumberLimitError();
-  if(kind==="int")return seal({kind,value:BigInt(payload)});
+  if(kind==="int"){const v=seal({kind,value:BigInt(payload)});exactDigits.set(v,unsigned==="0"?1:unsigned.length);return v;}
   const trimmed=fraction.replace(/0+$/,"");
   const coefficient=BigInt((negative?"-":"")+whole+trimmed);
-  return seal({kind,coefficient,scale:coefficient===0n?0:trimmed.length});
+  const v=seal({kind,coefficient,scale:coefficient===0n?0:trimmed.length});
+  exactDigits.set(v,coefficient===0n?1:whole.length+trimmed.length);return v;
 }
 const pad=(n:number,width=2)=>String(n).padStart(width,"0");
 export function nativePayload(value:NativeScalar):string {
