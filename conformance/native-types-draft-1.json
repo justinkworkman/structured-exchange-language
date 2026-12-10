@@ -3,29 +3,254 @@
   "contract": "native-types-draft-1",
   "status": "non-normative",
   "valid": [
-    {"name":"date-leap","sxl":"@date(\"2024-02-29\")","kind":"date","canonical":"@date(\"2024-02-29\")"},
-    {"name":"timestamp-offset","sxl":"@timestamp(\"2026-12-10T09:30:00-05:00\")","kind":"timestamp","canonical":"@timestamp(\"2026-12-10T14:30:00Z\")"},
-    {"name":"timestamp-nanos","sxl":"@timestamp(\"2026-12-10T14:30:00.123400000Z\")","kind":"timestamp","canonical":"@timestamp(\"2026-12-10T14:30:00.1234Z\")"},
-    {"name":"int-large","sxl":"@int(9007199254740993)","kind":"int","canonical":"@int(9007199254740993)"},
-    {"name":"int-negative-zero","sxl":"@int(-0)","kind":"int","canonical":"@int(0)"},
-    {"name":"decimal-normalize","sxl":"@decimal(1.2300)","kind":"decimal","canonical":"@decimal(1.23)"},
-    {"name":"decimal-negative-zero","sxl":"@decimal(-0.000)","kind":"decimal","canonical":"@decimal(0)"},
-    {"name":"typed-array-nullable","sxl":"@array(decimal?)[12.50,null,18.99]","expandedKinds":["decimal","null","decimal"]},
-    {"name":"typed-table","sxl":"@table(id:int,installed:date?,cost:decimal,label)[\n1|2024-01-15|125.50|Server\n2|null|240.75|Switch\n]","rows":2}
+    {
+      "name": "date-leap",
+      "sxl": "@date(\"2024-02-29\")",
+      "kind": "date",
+      "canonical": "@date(\"2024-02-29\")"
+    },
+    {
+      "name": "timestamp-offset",
+      "sxl": "@timestamp(\"2026-12-10T09:30:00-05:00\")",
+      "kind": "timestamp",
+      "canonical": "@timestamp(\"2026-12-10T14:30:00Z\")"
+    },
+    {
+      "name": "timestamp-nanos",
+      "sxl": "@timestamp(\"2026-12-10T14:30:00.123400000Z\")",
+      "kind": "timestamp",
+      "canonical": "@timestamp(\"2026-12-10T14:30:00.1234Z\")"
+    },
+    {
+      "name": "int-large",
+      "sxl": "@int(9007199254740993)",
+      "kind": "int",
+      "canonical": "@int(9007199254740993)"
+    },
+    {
+      "name": "int-negative-zero",
+      "sxl": "@int(-0)",
+      "kind": "int",
+      "canonical": "@int(0)"
+    },
+    {
+      "name": "decimal-normalize",
+      "sxl": "@decimal(1.2300)",
+      "kind": "decimal",
+      "canonical": "@decimal(1.23)"
+    },
+    {
+      "name": "decimal-negative-zero",
+      "sxl": "@decimal(-0.000)",
+      "kind": "decimal",
+      "canonical": "@decimal(0)"
+    },
+    {
+      "name": "typed-array-nullable",
+      "sxl": "@array(decimal?)[12.50,null,18.99]",
+      "expandedKinds": [
+        "decimal",
+        "null",
+        "decimal"
+      ],
+      "canonical": "[@decimal(12.5),null,@decimal(18.99)]"
+    },
+    {
+      "name": "typed-table",
+      "sxl": "@table(id:int,installed:date?,cost:decimal,label)[\n1|2024-01-15|125.50|Server\n2|null|240.75|Switch\n]",
+      "rows": 2,
+      "canonical": "[{cost:@decimal(125.5),id:@int(1),installed:@date(\"2024-01-15\"),label:Server},{cost:@decimal(240.75),id:@int(2),installed:null,label:Switch}]"
+    },
+    {
+      "name": "date-min",
+      "kind": "date",
+      "sxl": "@date(\"0001-01-01\")",
+      "canonical": "@date(\"0001-01-01\")"
+    },
+    {
+      "name": "date-max",
+      "kind": "date",
+      "sxl": "@date(\"9999-12-31\")",
+      "canonical": "@date(\"9999-12-31\")"
+    },
+    {
+      "name": "date-century",
+      "kind": "date",
+      "sxl": "@date(\"2000-02-29\")",
+      "canonical": "@date(\"2000-02-29\")"
+    },
+    {
+      "name": "timestamp-previous-year",
+      "kind": "timestamp",
+      "sxl": "@timestamp(\"2024-01-01T00:00:00+14:00\")",
+      "canonical": "@timestamp(\"2023-12-31T10:00:00Z\")"
+    },
+    {
+      "name": "timestamp-next-year",
+      "kind": "timestamp",
+      "sxl": "@timestamp(\"2023-12-31T23:59:59-14:00\")",
+      "canonical": "@timestamp(\"2024-01-01T13:59:59Z\")"
+    },
+    {
+      "name": "timestamp-leap-cross",
+      "kind": "timestamp",
+      "sxl": "@timestamp(\"2000-03-01T00:00:00.000000001+01:00\")",
+      "canonical": "@timestamp(\"2000-02-29T23:00:00.000000001Z\")"
+    },
+    {
+      "name": "timestamp-zero-fraction",
+      "kind": "timestamp",
+      "sxl": "@timestamp(\"2024-01-01T00:00:00.000+00:00\")",
+      "canonical": "@timestamp(\"2024-01-01T00:00:00Z\")"
+    },
+    {
+      "name": "int-negative-large",
+      "kind": "int",
+      "sxl": "@int(-123456789012345678901234567890)",
+      "canonical": "@int(-123456789012345678901234567890)"
+    },
+    {
+      "name": "decimal-tiny",
+      "kind": "decimal",
+      "sxl": "@decimal(-0.0000000000000000000100)",
+      "canonical": "@decimal(-0.00000000000000000001)"
+    },
+    {
+      "name": "decimal-large",
+      "kind": "decimal",
+      "sxl": "@decimal(123456789012345678901234567890.1200)",
+      "canonical": "@decimal(123456789012345678901234567890.12)"
+    },
+    {
+      "name": "nested-mixed",
+      "sxl": "{z:@array(date)[2024-02-29,2000-02-29],a:[@int(1),@decimal(1),1]}",
+      "canonical": "{a:[@int(1),@decimal(1),1],z:[@date(\"2024-02-29\"),@date(\"2000-02-29\")]}"
+    }
   ],
   "invalid": [
-    {"name":"date-nonleap","sxl":"@date(\"2023-02-29\")"},
-    {"name":"date-year-zero","sxl":"@date(\"0000-01-01\")"},
-    {"name":"timestamp-leap-second","sxl":"@timestamp(\"2026-12-10T14:30:60Z\")"},
-    {"name":"timestamp-negative-zero-offset","sxl":"@timestamp(\"2026-12-10T14:30:00-00:00\")"},
-    {"name":"timestamp-lower-z","sxl":"@timestamp(\"2026-12-10T14:30:00z\")"},
-    {"name":"int-leading-zero","sxl":"@int(01)"},
-    {"name":"int-exponent","sxl":"@int(1e3)"},
-    {"name":"decimal-exponent","sxl":"@decimal(1e3)"},
-    {"name":"unknown-tag","sxl":"@uuid(\"00000000-0000-0000-0000-000000000000\")"},
-    {"name":"typed-array-nonnullable-null","sxl":"@array(int)[1,null,2]"},
-    {"name":"typed-array-tagged-payload","sxl":"@array(int)[@int(1)]"},
-    {"name":"typed-table-null-nonnullable","sxl":"@table(id:int)[\nnull\n]"},
-    {"name":"typed-table-duplicate-key","sxl":"@table(id:int,id:decimal)[\n1|2\n]"}
+    {
+      "name": "date-nonleap",
+      "sxl": "@date(\"2023-02-29\")"
+    },
+    {
+      "name": "date-year-zero",
+      "sxl": "@date(\"0000-01-01\")"
+    },
+    {
+      "name": "timestamp-leap-second",
+      "sxl": "@timestamp(\"2026-12-10T14:30:60Z\")"
+    },
+    {
+      "name": "timestamp-negative-zero-offset",
+      "sxl": "@timestamp(\"2026-12-10T14:30:00-00:00\")"
+    },
+    {
+      "name": "timestamp-lower-z",
+      "sxl": "@timestamp(\"2026-12-10T14:30:00z\")"
+    },
+    {
+      "name": "int-leading-zero",
+      "sxl": "@int(01)"
+    },
+    {
+      "name": "int-exponent",
+      "sxl": "@int(1e3)"
+    },
+    {
+      "name": "decimal-exponent",
+      "sxl": "@decimal(1e3)"
+    },
+    {
+      "name": "unknown-tag",
+      "sxl": "@uuid(\"00000000-0000-0000-0000-000000000000\")"
+    },
+    {
+      "name": "typed-array-nonnullable-null",
+      "sxl": "@array(int)[1,null,2]"
+    },
+    {
+      "name": "typed-array-tagged-payload",
+      "sxl": "@array(int)[@int(1)]"
+    },
+    {
+      "name": "typed-table-null-nonnullable",
+      "sxl": "@table(id:int)[\nnull\n]"
+    },
+    {
+      "name": "typed-table-duplicate-key",
+      "sxl": "@table(id:int,id:decimal)[\n1|2\n]"
+    },
+    {
+      "name": "date-century",
+      "sxl": "@date(\"1900-02-29\")"
+    },
+    {
+      "name": "date-month",
+      "sxl": "@date(\"2024-13-01\")"
+    },
+    {
+      "name": "date-day",
+      "sxl": "@date(\"2024-04-31\")"
+    },
+    {
+      "name": "timestamp-no-offset",
+      "sxl": "@timestamp(\"2024-01-01T00:00:00\")"
+    },
+    {
+      "name": "timestamp-offset-range",
+      "sxl": "@timestamp(\"2024-01-01T00:00:00+14:01\")"
+    },
+    {
+      "name": "timestamp-utc-underflow",
+      "sxl": "@timestamp(\"0001-01-01T00:00:00+00:01\")"
+    },
+    {
+      "name": "timestamp-utc-overflow",
+      "sxl": "@timestamp(\"9999-12-31T23:59:59-00:01\")"
+    },
+    {
+      "name": "timestamp-fraction-overflow",
+      "sxl": "@timestamp(\"2024-01-01T00:00:00.1234567890Z\")"
+    },
+    {
+      "name": "timestamp-hour",
+      "sxl": "@timestamp(\"2024-01-01T24:00:00Z\")"
+    },
+    {
+      "name": "int-plus",
+      "sxl": "@int(+1)"
+    },
+    {
+      "name": "decimal-leading-zero",
+      "sxl": "@decimal(01.2)"
+    },
+    {
+      "name": "decimal-empty-fraction",
+      "sxl": "@decimal(1.)"
+    },
+    {
+      "name": "decimal-no-whole",
+      "sxl": "@decimal(.1)"
+    },
+    {
+      "name": "typed-quoted",
+      "sxl": "@array(date)[\"2024-01-01\"]"
+    },
+    {
+      "name": "typed-unknown",
+      "sxl": "@array(uuid)[1]"
+    },
+    {
+      "name": "typed-short-row",
+      "sxl": "@table(a:int,b)[\n1\n]"
+    },
+    {
+      "name": "typed-long-row",
+      "sxl": "@table(a:int)[\n1|2\n]"
+    },
+    {
+      "name": "typed-nested",
+      "sxl": "@array(int)[[1]]"
+    }
   ]
 }
