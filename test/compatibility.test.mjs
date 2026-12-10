@@ -8,7 +8,14 @@ test('metadata-like keys remain ordinary data',()=>{
  assert.deepEqual(parse(stringify(value)),value);
 });
 test('core does not auto-detect or accept future directives',()=>{
- for(const source of ['@version("0.2"){id:1}','@date("2026-12-10")','@schema(x){id:1}','@ref(x)','@table(id)[1] @version("0.2")']) assert.throws(()=>parse(source),SyntaxError,source);
+ for(const source of ['@version("0.2"){id:1}','@schema(x){id:1}','@ref(x)','@table(id)[1] @version("0.2")']) assert.throws(()=>parse(source),SyntaxError,source);
+});
+test('approved native directives are Core data, not version negotiation',()=>{
+ const source='@date("2026-12-10")';
+ const value=parse(source);
+ assert.equal(stringify(value),source);
+ assert.throws(()=>canonicalize(value),TypeError);
+ assert.equal(canonicalize(value,{profile:"native-types-draft-1"}),source);
 });
 test('canonical text remains ordinary core data with stable bytes',()=>{
  const value=parse('@table(z,a)[1|2]');
