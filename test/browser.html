@@ -4,8 +4,10 @@
 <body data-result="pending">
 <script type="module">
 try {
- const {parse,stringify,fromJSON,toJSON}=await import("./dist/index.js");
+ const {parse,stringify,fromJSON,toJSON,parseNativeScalar,nativeInline}=await import("./dist/index.js");
  const equal=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error("Mismatch: "+JSON.stringify(a));};
+ equal(nativeInline(parseNativeScalar("int","9007199254740993")),"@int(9007199254740993)");
+ equal(nativeInline(parseNativeScalar("timestamp","2024-03-01T00:00:00.000000001+01:00")),'@timestamp("2024-02-29T23:00:00.000000001Z")');
  const v=[{id:1,name:"Alice"},{id:2,name:"世界"}];
  equal(parse(stringify(v)),v);
  equal(stringify(v),"@table(id,name)[\n1|Alice\n2|\"世界\"\n]");
