@@ -179,10 +179,10 @@ export function stringify(v: Value, options: boolean | StringifyOptions = true):
   return encode(v,options,false);
 }
 /** Canonical Encoding Profile 1 (sxl-core-0.2-canonical-1). */
-export interface CanonicalOptions extends ParseOptions { profile?: "sxl-core-0.2-canonical-1" | "native-types-draft-1" }
+export interface CanonicalOptions extends ParseOptions { profile?: "sxl-core-0.2-canonical-1" | "sxl-core-0.3-canonical-1" }
 export function canonicalize(v: Value, options: CanonicalOptions = {}): string {
-  if(options.profile!==undefined&&options.profile!=="sxl-core-0.2-canonical-1"&&options.profile!=="native-types-draft-1")throw new TypeError("Unknown canonical profile");
-  return encode(v,{limits:options.limits,tables:false},true,options.profile==="native-types-draft-1");
+  if(options.profile!==undefined&&options.profile!=="sxl-core-0.2-canonical-1"&&options.profile!=="sxl-core-0.3-canonical-1")throw new TypeError("Unknown canonical profile");
+  return encode(v,{limits:options.limits,tables:false},true,options.profile==="sxl-core-0.3-canonical-1");
 }
 function encode(v: Value, options: boolean | StringifyOptions, canonical: boolean, nativeAllowed=!canonical): string {
   const tables=typeof options==="boolean"?options:options.tables??true;
