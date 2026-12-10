@@ -1,6 +1,6 @@
 # Native Types Draft Contract
 
-Status: **implementation draft for PR40; owner-approved Core integration direction; draft pending implementation verification**.
+Status: **implementation draft for PR40; owner-approved Core integration direction; reconciliation proposal pending owner approval and independent conformance**.
 
 This document turns the owner-approved PR39 design into a precise implementation contract for review. Native types are first-class features of the next Core revision. Historical Core 0.2 and Canonical Profile 1 remain immutable; published packages are unchanged. The temporary fixture selector `native-types-draft-1` is an implementation-test identifier only and MUST NOT be advertised as a stable SXL contract.
 
@@ -83,11 +83,11 @@ Value is coefficient × 10^(-scale), with arbitrary-precision signed integer coe
 
 ## Ordinary serialization
 
-Extended serialization may use inline tags everywhere. Structural mode is enabled by default in the Core serializer and may be explicitly disabled.
+Core 0.3 candidate serialization may use inline tags everywhere. Structural mode is enabled by default in the Core serializer and may be explicitly disabled.
 
 For a nonempty scalar array containing one native kind plus optional nulls, construct a typed-array candidate. For a nonempty array of records with identical ordered keys, construct a table candidate; declare a column only when every non-null value has one native kind and at least one non-null value exists. Add `?` only when null occurs. Mixed and all-null columns remain untyped.
 
-Compare UTF-8 byte lengths of the ordinary inline representation and eligible structural candidate. Emit the structural candidate only when strictly shorter; ties emit ordinary inline form. Candidate construction remains subject to output/resource budgets.
+Proposed reconciliation: retain Core 0.2 ordinary table selection for nonempty arrays of records with identical ordered keys when tables are enabled. Do not compare the table against an expanded array of objects. For scalar arrays, compare the typed array against the ordinary array with inline native tags. For each eligible table column, compare the declaration plus untagged payloads against the same table column with inline native tags. Choose a declaration only for a strictly positive UTF-8 byte saving; ties remain untyped. Decisions are independent per column. Disabling structural mode disables native declarations but does not disable ordinary tables. Disabling tables disables table selection but does not disable typed scalar arrays when structural mode is enabled. The legacy boolean false disables both in the current TypeScript candidate. Resource budgets apply to the selected output and expanded value tree; candidate analysis must not bypass limits.
 
 ## Canonical behavior
 
@@ -102,7 +102,7 @@ The following canonical scalar spellings are the draft basis for portable tests:
 @decimal(1.23)
 ```
 
-A stable canonical profile identifier requires separate owner approval.
+Proposed stable identifiers: Core `0.3` and `sxl-core-0.3-canonical-1`. These are not assigned until explicit owner approval. The temporary selector remains unchanged in code. The historical profile remains the default for the candidate API; explicit selection is required for native canonical output.
 
 ## JSON interoperability
 
@@ -114,7 +114,7 @@ JSON-to-Core conversion without an explicit schema produces only Core value kind
 
 Native parsing is data-only and never executes constructors, callbacks, registries, code, network access or resolution.
 
-All existing input/output, depth, node and collection budgets apply. Add `maxExactNumberDigits`, draft default 4096, counting every digit in an integer/decimal payload including zeroes. Validate this option as a nonnegative safe integer. Check token length before BigInt conversion or normalization. Decimal scale is inherently bounded by digit count. Date/timestamp parsing is ASCII-only, locale-independent and timezone-database-independent.
+All existing input/output, depth, node and collection budgets apply. Add `maxExactNumberDigits`, draft default 4096, counting every digit in an integer/decimal payload including zeroes. Validate this option as a nonnegative safe integer. Count lexical digits before BigInt conversion or normalization during parsing. During serialization count digits in the normalized fixed-point payload, excluding sign and decimal point, including the leading zero for fractions; normalized zero counts as one digit. Temporal values consume zero exact-number digits. Check the digit budget before rendering the exact number. Decimal scale is inherently bounded by digit count. Date/timestamp parsing is ASCII-only, locale-independent and timezone-database-independent.
 
 Implementations should avoid quadratic digit accumulation/normalization and include adversarial boundary tests. Resource-policy failure remains distinct from syntax failure.
 
