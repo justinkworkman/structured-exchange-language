@@ -4,7 +4,9 @@ Import-Module $Manifest -Force
 $cases=Get-Content -LiteralPath $Corpus -Raw | ConvertFrom-Json -AsHashtable
 $writer=[IO.StreamWriter]::new($Output,$false,[Text.UTF8Encoding]::new($false))
 try {
+ foreach($c in $cases.invalid){if(Test-Sxl -InputObject $c.sxl){throw "Invalid fixture accepted: $($c.id)"}}
  foreach($c in $cases.valid){
+  if(!(Test-Sxl -InputObject $c.sxl)){throw "Valid fixture rejected: $($c.id)"}
   try {
    $v=ConvertFrom-Sxl -InputObject $c.sxl -AsHashtable -NoEnumerate
    foreach($tables in @($true,$false)){
