@@ -1,6 +1,6 @@
 # Native Types Draft Contract
 
-Status: **implementation draft for PR40; owner-approved Core integration direction; reconciliation proposal pending owner approval and independent conformance**.
+Status: **superseded historical draft**. See [Core 0.3](core-0.3.md) and [Core 0.3 canonical profile](canonical-0.3-1.md) for the finalized contract. The text below is retained as decision history, not current requirements.
 
 This document turns the owner-approved PR39 design into a precise implementation contract for review. Native types are first-class features of the next Core revision. Historical Core 0.2 and Canonical Profile 1 remain immutable; published packages are unchanged. The temporary fixture selector `native-types-draft-1` is an implementation-test identifier only and MUST NOT be advertised as a stable SXL contract.
 
