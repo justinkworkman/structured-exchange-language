@@ -1,0 +1,138 @@
+# Native Types Draft Contract
+
+Status: **implementation draft for PR40; non-normative until owner approval**.
+
+This document turns the owner-approved PR39 design into a precise implementation contract for review. It does not change Core 0.2, Canonical Profile 1, or any published package behavior. The temporary fixture selector `native-types-draft-1` is an implementation-test identifier only and MUST NOT be advertised as a stable SXL contract.
+
+## Scope
+
+The first native-type increment contains four scalar kinds:
+
+- `date`: proleptic Gregorian date, years 0001–9999.
+- `timestamp`: absolute instant with nanosecond precision, normalized to UTC.
+- `int`: arbitrary-precision signed integer.
+- `decimal`: exact finite base-10 rational represented by coefficient and nonnegative scale.
+
+No implicit coercion, arithmetic, user-defined tags, execution hooks, schemas, UUID, binary, duration, time-only, units, references, or custom types are included.
+
+## Inline syntax
+
+```sxl
+@date("2024-02-29")
+@timestamp("2026-12-10T09:30:00-05:00")
+@int(9007199254740993)
+@decimal(125.500)
+```
+
+Tag names are exact and case-sensitive. ASCII whitespace is allowed around parentheses and payloads, but never inside a date/timestamp token. Date and timestamp payloads are quoted ASCII lexical forms with no escapes. Integer and decimal payloads are unquoted exact-number tokens.
+
+```ebnf
+typed-scalar = date | timestamp | integer | decimal ;
+date = "@date", "(", date-token, ")" ;
+timestamp = "@timestamp", "(", timestamp-token, ")" ;
+integer = "@int", "(", integer-token, ")" ;
+decimal = "@decimal", "(", decimal-token, ")" ;
+integer-token = /-?(0|[1-9][0-9]*)/ ;
+decimal-token = /-?(0|[1-9][0-9]*)(\.[0-9]+)?/ ;
+```
+
+Unknown tags, extra arguments, nested expressions, exponents, leading plus signs and leading zeroes reject. Inline native scalars may occur wherever Core 0.2 permits values, except object keys.
+
+## Structural declarations
+
+```ebnf
+type-name = "date" | "timestamp" | "int" | "decimal" ;
+type-decl = type-name, [ "?" ] ;
+column = key, [ ":", type-decl ] ;
+typed-array = "@array", "(", type-decl, ")", "[", [ payload, { ",", payload } ], "]" ;
+```
+
+Examples:
+
+```sxl
+@array(decimal?)[12.50,null,18.99]
+@table(id:int,installed:date?,cost:decimal,label)[
+1|2024-01-15|125.50|Server
+2|null|240.75|Switch
+]
+```
+
+A typed payload uses the declared scalar payload grammar without its inline tag. Nullable declarations additionally accept the exact Core literal `null`. Null is not a distinct typed-null value. Declarations are local encoding metadata and are erased after decoding. Empty typed arrays/tables therefore decode to ordinary empty arrays. All-null table columns remain untyped during serialization.
+
+Typed positions reject quotes, inline tags, nested values, coercion, empty cells and malformed payloads. Duplicate decoded keys reject even when declarations differ. Existing table row-width and duplicate-column rules continue to apply.
+
+## Value semantics
+
+### Date
+
+Lexical form is exactly `YYYY-MM-DD`. Validate the proleptic Gregorian calendar including leap-century rules. Years are 0001–9999. Equality is year/month/day equality. Canonical form preserves the exact valid date.
+
+### Timestamp
+
+Lexical form is `YYYY-MM-DDTHH:mm:ss` with optional 1–9 fractional digits and a required uppercase `Z` or signed `HH:mm` offset. Hours are 00–23; minutes and seconds 00–59. Offset magnitude is at most 14:00. Reject `-00:00`, leap seconds, 24:00, lowercase t/z and missing offsets.
+
+Normalize with integer calendar arithmetic to UTC at nanosecond precision. Reject normalization outside years 0001–9999. Equality is instant equality; original offset is not retained. Canonical output uses `Z`, removes trailing fractional zeroes and omits a zero fraction.
+
+### Integer
+
+Value is a mathematical signed integer. Parse digits directly without binary64. `-0` is accepted and normalizes to `0`. Canonical output is base-10 with no leading zeroes and a minus sign only for negative values. Integer is distinct from Core binary64 even when mathematically equal.
+
+### Decimal
+
+Value is coefficient × 10^(-scale), with arbitrary-precision signed integer coefficient and nonnegative scale. Normalize trailing coefficient zeroes while scale > 0. Any zero normalizes to coefficient 0, scale 0. Equality is mathematical decimal equality, not lexical-scale equality. Canonical output is fixed-point with no exponent or redundant zeroes. Decimal is distinct from integer and Core binary64.
+
+## Ordinary serialization
+
+Extended serialization may use inline tags everywhere. Structural mode is enabled by default in the extended serializer and may be explicitly disabled.
+
+For a nonempty scalar array containing one native kind plus optional nulls, construct a typed-array candidate. For a nonempty array of records with identical ordered keys, construct a table candidate; declare a column only when every non-null value has one native kind and at least one non-null value exists. Add `?` only when null occurs. Mixed and all-null columns remain untyped.
+
+Compare UTF-8 byte lengths of the ordinary inline representation and eligible structural candidate. Emit the structural candidate only when strictly shorter; ties emit ordinary inline form. Candidate construction remains subject to output/resource budgets.
+
+## Canonical behavior
+
+Canonical Profile 1 continues to reject extended values. A future extended canonical profile expands typed arrays/tables to ordinary arrays/objects and emits every native scalar with its full canonical inline tag. Structural declarations never affect canonical bytes.
+
+The following canonical scalar spellings are the draft basis for portable tests:
+
+```sxl
+@date("2024-02-29")
+@timestamp("2026-12-10T14:30:00Z")
+@int(9007199254740993)
+@decimal(1.23)
+```
+
+A stable canonical profile identifier requires separate owner approval.
+
+## JSON interoperability
+
+Default extended-to-JSON conversion MUST fail on the first native value with a typed conversion error carrying a location. An explicit string-projection mode emits canonical payload strings. Projection is intentionally lossy with respect to native type identity, timestamp source offset and decimal lexical scale. Exact integers and decimals MUST NOT silently become JSON numbers.
+
+JSON-to-extended conversion without an explicit schema produces only Core value kinds. Tag-shaped strings or objects are never auto-recognized.
+
+## Resource and security rules
+
+Native parsing is data-only and never executes constructors, callbacks, registries, code, network access or resolution.
+
+All existing input/output, depth, node and collection budgets apply. Add `maxExactNumberDigits`, draft default 4096, counting every digit in an integer/decimal payload including zeroes. Validate this option as a nonnegative safe integer. Check token length before BigInt conversion or normalization. Decimal scale is inherently bounded by digit count. Date/timestamp parsing is ASCII-only, locale-independent and timezone-database-independent.
+
+Implementations should avoid quadratic digit accumulation/normalization and include adversarial boundary tests. Resource-policy failure remains distinct from syntax failure.
+
+## API boundary
+
+Published Core 0.2 APIs and `Value` remain unchanged. Extended parsing/serialization uses explicitly named APIs and a portable discriminated value model. No default API begins accepting new syntax.
+
+TypeScript should use immutable tagged scalar records, `bigint` for integer/coefficient and integer calendar fields; it MUST NOT use JavaScript `Date` as the timestamp value model. .NET requires an independent typed tree and `BigInteger`; `JsonNode`, `DateTimeOffset` and `System.Decimal` are insufficient as the lossless model. PowerShell exposes explicit wrappers over .NET values and performs no automatic DateTime/decimal coercion.
+
+## Conformance acceptance
+
+Before release:
+
+1. Core 0.2 and Canonical Profile 1 fixtures remain byte-for-byte unchanged.
+2. TypeScript and .NET independently pass the same native-type fixtures.
+3. Tests cover leap centuries, year/UTC crossings, nanoseconds, negative zero, large exact numbers, nullable and nonnullable structural positions, empty/all-null collections, mixed kinds, quoted keys, duplicate headers, nested untyped cells, malformed payloads and resource boundaries.
+4. Canonical extended bytes agree across supported platforms and SDKs.
+5. Old readers reject new tags; extended APIs preserve Core semantics for Core-only input.
+6. JSON rejection and explicit string projection are tested.
+7. Structural selection is deterministic by UTF-8 bytes.
+8. No package is released until the stable contract/profile identifiers and normative text receive owner approval.
