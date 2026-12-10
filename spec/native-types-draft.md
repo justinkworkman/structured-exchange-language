@@ -1,8 +1,8 @@
 # Native Types Draft Contract
 
-Status: **implementation draft for PR40; non-normative until owner approval**.
+Status: **implementation draft for PR40; owner-approved Core integration direction; draft pending implementation verification**.
 
-This document turns the owner-approved PR39 design into a precise implementation contract for review. It does not change Core 0.2, Canonical Profile 1, or any published package behavior. The temporary fixture selector `native-types-draft-1` is an implementation-test identifier only and MUST NOT be advertised as a stable SXL contract.
+This document turns the owner-approved PR39 design into a precise implementation contract for review. Native types are first-class features of the next Core revision. Historical Core 0.2 and Canonical Profile 1 remain immutable; published packages are unchanged. The temporary fixture selector `native-types-draft-1` is an implementation-test identifier only and MUST NOT be advertised as a stable SXL contract.
 
 ## Scope
 
@@ -83,7 +83,7 @@ Value is coefficient × 10^(-scale), with arbitrary-precision signed integer coe
 
 ## Ordinary serialization
 
-Extended serialization may use inline tags everywhere. Structural mode is enabled by default in the extended serializer and may be explicitly disabled.
+Extended serialization may use inline tags everywhere. Structural mode is enabled by default in the Core serializer and may be explicitly disabled.
 
 For a nonempty scalar array containing one native kind plus optional nulls, construct a typed-array candidate. For a nonempty array of records with identical ordered keys, construct a table candidate; declare a column only when every non-null value has one native kind and at least one non-null value exists. Add `?` only when null occurs. Mixed and all-null columns remain untyped.
 
@@ -106,9 +106,9 @@ A stable canonical profile identifier requires separate owner approval.
 
 ## JSON interoperability
 
-Default extended-to-JSON conversion MUST fail on the first native value with a typed conversion error carrying a location. An explicit string-projection mode emits canonical payload strings. Projection is intentionally lossy with respect to native type identity, timestamp source offset and decimal lexical scale. Exact integers and decimals MUST NOT silently become JSON numbers.
+Default Core-to-JSON conversion MUST fail on the first native value with a typed conversion error carrying a location. An explicit string-projection mode emits canonical payload strings. Projection is intentionally lossy with respect to native type identity, timestamp source offset and decimal lexical scale. Exact integers and decimals MUST NOT silently become JSON numbers.
 
-JSON-to-extended conversion without an explicit schema produces only Core value kinds. Tag-shaped strings or objects are never auto-recognized.
+JSON-to-Core conversion without an explicit schema produces only Core value kinds. Tag-shaped strings or objects are never auto-recognized.
 
 ## Resource and security rules
 
@@ -120,7 +120,7 @@ Implementations should avoid quadratic digit accumulation/normalization and incl
 
 ## API boundary
 
-Published Core 0.2 APIs and `Value` remain unchanged. Extended parsing/serialization uses explicitly named APIs and a portable discriminated value model. No default API begins accepting new syntax.
+The next Core revision uses unified `parse`, `stringify`, `Value`, and resource options. This is a documented pre-1.0 breaking change. Historical readers reject new syntax; current readers accept native and historical Core syntax. Canonical Profile 1 remains the default canonicalization contract until a new stable profile is approved; the draft selector is explicit.
 
 TypeScript should use immutable tagged scalar records, `bigint` for integer/coefficient and integer calendar fields; it MUST NOT use JavaScript `Date` as the timestamp value model. .NET requires an independent typed tree and `BigInteger`; `JsonNode`, `DateTimeOffset` and `System.Decimal` are insufficient as the lossless model. PowerShell exposes explicit wrappers over .NET values and performs no automatic DateTime/decimal coercion.
 
@@ -132,7 +132,7 @@ Before release:
 2. TypeScript and .NET independently pass the same native-type fixtures.
 3. Tests cover leap centuries, year/UTC crossings, nanoseconds, negative zero, large exact numbers, nullable and nonnullable structural positions, empty/all-null collections, mixed kinds, quoted keys, duplicate headers, nested untyped cells, malformed payloads and resource boundaries.
 4. Canonical extended bytes agree across supported platforms and SDKs.
-5. Old readers reject new tags; extended APIs preserve Core semantics for Core-only input.
+5. Historical readers reject new tags; the unified API preserves historical Core value semantics for Core-only input.
 6. JSON rejection and explicit string projection are tested.
 7. Structural selection is deterministic by UTF-8 bytes.
 8. No package is released until the stable contract/profile identifiers and normative text receive owner approval.
