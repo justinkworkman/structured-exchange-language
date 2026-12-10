@@ -34,6 +34,7 @@
     "dist/index.d.ts",
     "spec/core.md",
     "spec/canonical-1.md",
+    "spec/compatibility.md",
     "CHANGELOG.md",
     "LICENSE",
     "bin/sxl.mjs"
