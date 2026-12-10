@@ -229,8 +229,9 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
         write("[");for(let i=0;i<x.length;i++){if(i)write(",");emit(x[i],depth+1);}write("]");return;
       }
       if(!record(x))throw new TypeError("Unsupported object");
-      const keys=Object.keys(x);b.check("maxObjectMembers",keys.length);if(canonical)keys.sort();
-      write("{");keys.forEach((k,i)=>{if(i)write(",");emitKey(k);write(":");emit(x[k],depth+1);});write("}");
+      const obj: {[key:string]:Value}=x;
+      const keys=Object.keys(obj);b.check("maxObjectMembers",keys.length);if(canonical)keys.sort();
+      write("{");keys.forEach((k,i)=>{if(i)write(",");emitKey(k);write(":");emit(obj[k],depth+1);});write("}");
     }finally{active.delete(x);}
   }
   emit(v,0);return chunks.join("");
