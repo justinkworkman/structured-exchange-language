@@ -139,6 +139,13 @@ export function parse(s: string, options: ParseOptions = {}): Value { const limi
 const key = (k: string) => ident.test(k) ? k : JSON.stringify(k);
 function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
 export function stringify(v: Value, options: boolean | StringifyOptions = true): string {
+  return encode(v,options,false);
+}
+/** Canonical Encoding Profile 1 (sxl-core-0.2-canonical-1). */
+export function canonicalize(v: Value, options: ParseOptions = {}): string {
+  return encode(v,{limits:options.limits,tables:false},true);
+}
+function encode(v: Value, options: boolean | StringifyOptions, canonical: boolean): string {
   const tables=typeof options==="boolean"?options:options.tables??true;
   const b=new Budget(policy(typeof options==="boolean"?undefined:options.limits));
   const active=new Set<object>();
@@ -178,7 +185,7 @@ export function stringify(v: Value, options: boolean | StringifyOptions = true):
         write("[");for(let i=0;i<x.length;i++){if(i)write(",");emit(x[i],depth+1);}write("]");return;
       }
       if(!record(x))throw new TypeError("Unsupported object");
-      const keys=Object.keys(x);b.check("maxObjectMembers",keys.length);
+      const keys=Object.keys(x);b.check("maxObjectMembers",keys.length);if(canonical)keys.sort();
       write("{");keys.forEach((k,i)=>{if(i)write(",");emitKey(k);write(":");emit(x[k],depth+1);});write("}");
     }finally{active.delete(x);}
   }
