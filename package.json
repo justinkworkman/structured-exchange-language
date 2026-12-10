@@ -33,6 +33,7 @@
     "dist/index.js",
     "dist/index.d.ts",
     "spec/core.md",
+    "spec/canonical-1.md",
     "CHANGELOG.md",
     "LICENSE",
     "bin/sxl.mjs"
