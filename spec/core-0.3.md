@@ -124,7 +124,7 @@ The profile identifier is `sxl-core-0.3-canonical-1`; see [its encoding contract
 
 Default Core-to-JSON conversion MUST fail on the first native value with a typed conversion error carrying a location. An explicit string-projection mode emits canonical payload strings. Projection is intentionally lossy with respect to native type identity, timestamp source offset and decimal lexical scale. Exact integers and decimals MUST NOT silently become JSON numbers.
 
-JSON-to-Core conversion produces only historical JSON-compatible Core value kinds. Tag-shaped strings or objects are never auto-recognized.
+JSON-to-Core conversion produces only historical JSON-compatible Core value kinds. Tag-shaped strings or objects are never auto-recognized. JSON import MUST reject isolated UTF-16 surrogate code units in decoded strings and member names, whether literal or escaped; valid surrogate pairs MUST be accepted. Import MUST NOT silently replace malformed Unicode. This adapter policy does not change SXL string parsing or either canonical encoding profile.
 
 ## Resource and security rules
 
