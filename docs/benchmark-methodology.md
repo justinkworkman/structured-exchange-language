@@ -120,3 +120,7 @@ Binary token counts use Base64. SXL is smaller than both binary formats on unifo
 ## LLM pilot results (separate from serialization benchmarks)
 
 See [the measured Nemotron Ultra pilot](llm-evaluation.md#measured-pilot-nemotron-3-ultra-2026-12-08) for actual API usage, strict accuracy and latency across 33 matched trials. Offline serialization token counts above exclude prompt overhead and are not directly comparable with API usage. The pilot is a single model and repetition, not evidence of universal superiority.
+
+## December 2026 dependency security update (PR40)
+
+TOON 2.1.0 → 2.3.1 and YAML 2.8.1 → 2.9.1 address GHSA-p95v-992w-h6c3 and GHSA-48c2-rrv3-qjmp respectively. npm-generated lockfile audit run 48631308014 reported zero vulnerabilities; committed-tree audit and regression tests remain pending. No other locked dependency versions changed. Historical comparisons retain their original adapter versions; rerun comparative benchmarks before making direct claims across this dependency boundary.
