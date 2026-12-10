@@ -4,9 +4,9 @@
 
 SXL is an early-stage, open-specification, human-readable structured exchange language for humans, AI agents and software. Its long-term goal is to exchange data, meaning and declarative intent without conflating requests with execution authority.
 
-## Current status: 0.2 core
+## Current status: Core 0.3 release candidate
 
-The TypeScript reference implementation supports JSON-compatible scalar values, arrays, objects, unquoted identifier keys and string values, compact tables and an optimized parser. Native extended types, schemas, references, state synchronization and intent are future work. The [core specification](spec/core.md) is authoritative.
+This checkout implements [Core 0.3](spec/core-0.3.md), including native date, timestamp, integer and decimal values, typed arrays and table columns. Published SDKs remain Core 0.2; independent .NET and PowerShell verification is pending. The [historical Core 0.2 contract](spec/core.md) remains unchanged. Schemas, references, state synchronization and intent remain future work.
 
 ```text
 {customers:@table(id,name,active)[
@@ -45,7 +45,7 @@ console.log(fromJSON('{"id":1}'));
 console.log(toJSON('{id:1}'));
 ```
 
-ESM only, with TypeScript declarations and zero runtime dependencies. Browser CI tests the packed native ES module in Chromium, Firefox and WebKit; the CLI requires Node.js. Use stringify(value, false) to disable tables.
+ESM only, with TypeScript declarations and zero runtime dependencies. Browser CI tests the packed native ES module in Chromium, Firefox and WebKit; the CLI requires Node.js. In the candidate, `stringify(value, false)` disables tables and native structural declarations; use `{tables:false}` or `{structural:false}` to control them independently.
 
 For development from a checkout, run npm ci, npm test, npm run test:package and npm run benchmark:extended.
 
@@ -76,7 +76,7 @@ License: [Apache License 2.0](LICENSE).
 
 ## Implementing SXL in another language
 
-Use the [core specification](spec/core.md) and [portable conformance suite](conformance/README.md). The JSON fixtures define expected decoded values and rejection cases independently of the TypeScript API.
+Use the [Core 0.3 specification](spec/core-0.3.md), [canonical profile](spec/canonical-0.3-1.md) and [portable conformance suite](conformance/README.md). The JSON fixtures define expected decoded values and rejection cases independently of the TypeScript API.
 
 ## LLM evaluation
 
@@ -92,4 +92,16 @@ Version 0.4.0 implements the optional [Canonical Encoding Profile 1](spec/canoni
 
 ## Compatibility and versioning
 
-See the [compatibility policy](spec/compatibility.md) for separate language, package and profile identifiers, explicit version selection and migration boundaries. No document header or new syntax is introduced.
+See the [compatibility policy](spec/compatibility.md) for separate language, package and profile identifiers, explicit version selection and migration boundaries. No version header is introduced; Core 0.3 adds native syntax that historical readers reject.
+
+## Native values (unreleased Core 0.3 checkout)
+
+```js
+const value = parse('@array(decimal)[12.50,18.99,24.75]');
+stringify(value); // @array(decimal)[12.5,18.99,24.75]
+canonicalize(value, {profile: 'sxl-core-0.3-canonical-1'});
+// [@decimal(12.5),@decimal(18.99),@decimal(24.75)]
+toJSON('@int(9007199254740993)', {native: 'string'}); // JSON string
+```
+
+Import `canonicalize` alongside the other SDK functions. The historical canonical profile remains the default and rejects native values. SDK `toJSON` rejects native values by default; explicit string projection loses type identity. Exact numbers use bigint-backed immutable values; timestamps normalize to UTC at nanosecond precision. The CLI native JSON conversion path requires further review before release; use the SDK for native JSON conversion. The candidate adds `maxExactNumberDigits` (default 4096). See [Core 0.3 fixtures](conformance/core-0.3.json). No new package has been published.
