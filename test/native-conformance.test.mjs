@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {parse,stringify,canonicalize,toJSON,NativeJSONError,isNativeScalar} from "../dist/index.js";
-const profile={profile:"native-types-draft-1"};
+const profile={profile:"sxl-core-0.3-canonical-1"};
 test("native identity is distinct from ordinary numbers and records",()=>{
  const v=parse('[1,@int(1),@decimal(1),{kind:int,value:1}]');
  assert.deepEqual(v.map(isNativeScalar),[false,true,true,false]);
