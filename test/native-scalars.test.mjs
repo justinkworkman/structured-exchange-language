@@ -9,8 +9,8 @@ test("draft scalar fixtures",()=>{
    const v=parseNativeScalar(f.kind,payload.startsWith('"')?JSON.parse(payload):payload);
    assert.equal(nativeInline(v),f.canonical,f.name);
    assert.ok(Object.isFrozen(v));
-   assert.throws(()=>parse(f.sxl),SyntaxError);
-   assert.throws(()=>stringify(v),TypeError);
+   assert.deepEqual(parse(f.sxl),v);
+   assert.equal(stringify(v),nativeInline(v));
    assert.throws(()=>canonicalize(v),TypeError);
  }
  for(const f of fixtures.invalid.filter(f=>/^@(date|timestamp|int|decimal)\(/.test(f.sxl))){
