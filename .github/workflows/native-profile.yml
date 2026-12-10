@@ -3,6 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'src/**'
       - 'benchmarks/native-profile.mjs'
       - '.github/workflows/native-profile.yml'
   workflow_dispatch:
