@@ -15,7 +15,7 @@ test("serialization checks normalized digit counts",()=>{
   const v=parse(s);
   assert.throws(()=>stringify(v,{limits:{maxExactNumberDigits:3}}),limit("maxExactNumberDigits"));
   assert.equal(stringify(v,{limits:{maxExactNumberDigits:4}}),s);
-  assert.throws(()=>canonicalize(v,{profile:"native-types-draft-1",limits:{maxExactNumberDigits:3}}),limit("maxExactNumberDigits"));
+  assert.throws(()=>canonicalize(v,{profile:"sxl-core-0.3-canonical-1",limits:{maxExactNumberDigits:3}}),limit("maxExactNumberDigits"));
  }
  assert.equal(stringify(parse("@decimal(-0.0000)"),{limits:{maxExactNumberDigits:1}}),"@decimal(0)");
 });
