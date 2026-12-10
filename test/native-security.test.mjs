@@ -38,3 +38,13 @@ test("native branding rejects forged records and prototype lookalikes",()=>{
  assert.ok(Object.hasOwn(row,"__proto__"));
  assert.ok(isNativeScalar(row.__proto__));
 });
+
+test("consolidated native metadata preserves zero and rejects forged identities",()=>{
+ for(const wire of ['@date("2024-02-29")','@timestamp("2024-02-29T00:00:00Z")','@int(0)','@decimal(0.00100)']){
+  const v=parse(wire);assert.ok(isNativeScalar(v));assert.ok(Object.isFrozen(v));
+  for(const fake of [{...v},Object.create(v),new Proxy(v,{})])assert.equal(isNativeScalar(fake),false);
+  assert.deepEqual(parse(stringify(v)),v);
+  if(v.kind==="date"||v.kind==="timestamp")assert.equal(stringify(v,{limits:{maxExactNumberDigits:0}}),wire);
+  else assert.throws(()=>stringify(v,{limits:{maxExactNumberDigits:0}}),limit("maxExactNumberDigits"));
+ }
+});
