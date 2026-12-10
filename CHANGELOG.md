@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — Resource policies and canonical encoding
+
+- Add configurable parser and serializer resource limits, `defaultLimits` and `ResourceLimitError`.
+- Bound CLI input reads and check output size. Large previously accepted documents may require SDK overrides; CLI uses default limits.
+- Add `canonicalize(value, {limits})` and optional normative Canonical Encoding Profile 1; ordinary serialization and Core 0.2 grammar remain unchanged.
+- Add seeded cross-SDK differential and canonical byte verification across TypeScript, .NET and the PowerShell adapter.
+- Resource policies are not a hard memory or CPU sandbox; see docs/resource-limits.md.
 
 - Extend comparative benchmarks with MessagePack, CBOR and TOML, explicit Base64 token counts and unsupported-case reporting.
 

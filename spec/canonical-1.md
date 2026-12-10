@@ -1,6 +1,6 @@
 # SXL Canonical Encoding Profile 1
 
-Status: normative profile, approved for inclusion in the SXL Core 0.2 specification. Publication is pending repository integration.
+Status: normative profile, approved for inclusion in the SXL Core 0.2 specification.
 
 ## 1. Scope and conformance
 

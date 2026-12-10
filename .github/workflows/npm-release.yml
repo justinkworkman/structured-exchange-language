@@ -73,7 +73,7 @@ jobs:
           npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org "@sxl-lang/core@$RELEASE_VERSION"
           test "$(./node_modules/.bin/sxl --version)" = "$RELEASE_VERSION"
           test "$(echo '{"id":1}' | ./node_modules/.bin/sxl from-json)" = '{id:1}'
-          node --input-type=module -e 'import {parse,stringify} from "@sxl-lang/core"; if(stringify(parse("{id:1}"))!=="{id:1}") process.exit(1)'
+          node --input-type=module -e 'import {parse,stringify,canonicalize,ResourceLimitError} from "@sxl-lang/core"; if(stringify(parse("{id:1}"))!=="{id:1}" || canonicalize(parse("{z:1,a:2}"))!=="{a:2,z:1}") process.exit(1); try { parse("[1,2]",{limits:{maxArrayElements:1}}); process.exit(1) } catch(e) { if(!(e instanceof ResourceLimitError)) throw e }'
   github-release:
     needs: verify-public
     runs-on: ubuntu-latest

@@ -22,7 +22,7 @@ Tables decode to arrays of objects. ASCII identifier strings may be bare except 
 | Language | Repository | Package | SXL core |
 | --- | --- | --- | --- |
 | TypeScript / JavaScript | [sxl-lang/sxl](https://github.com/sxl-lang/sxl) | [@sxl-lang/core](https://www.npmjs.com/package/@sxl-lang/core) | 0.2 |
-| C# / .NET | [sxl-lang/sxl-dotnet](https://github.com/sxl-lang/sxl-dotnet) | [Sxl.Core 0.1.0](https://www.nuget.org/packages/Sxl.Core/0.1.0) | 0.2 |
+| C# / .NET | [sxl-lang/sxl-dotnet](https://github.com/sxl-lang/sxl-dotnet) | [Sxl.Core 0.2.0](https://www.nuget.org/packages/Sxl.Core/0.2.0) | 0.2 |
 | PowerShell (built on .NET SDK) | [sxl-lang/sxl-powershell](https://github.com/sxl-lang/sxl-powershell) | [SXL 0.1.0](https://www.powershellgallery.com/packages/SXL/0.1.0) | 0.2 |
 
 Install the PowerShell module with `Install-PSResource -Name SXL -Repository PSGallery` in PowerShell 7.4 or newer. It reuses Sxl.Core rather than implementing a separate parser.
@@ -49,13 +49,13 @@ ESM only, with TypeScript declarations and zero runtime dependencies. Browser CI
 
 For development from a checkout, run npm ci, npm test, npm run test:package and npm run benchmark:extended.
 
-## Command-line interface (v0.3.0)
+## Command-line interface
 
-The CLI is available from a built checkout via `node bin/sxl.mjs --help`. Install v0.3.0 with `npm install -g @sxl-lang/core@0.3.0` and run `sxl --help`. Version 0.2.0 does not include the CLI. See the [CLI guide](docs/cli.md) for validation, formatting, JSON conversion and pipeline examples.
+The CLI is available from a built checkout via `node bin/sxl.mjs --help`. Install with `npm install -g @sxl-lang/core` and run `sxl --help`. Version 0.2.0 does not include the CLI. See the [CLI guide](docs/cli.md) for validation, formatting, JSON conversion and pipeline examples.
 
 ## Measured results
 
-[Final 0.2 CI run 26](https://github.com/sxl-lang/sxl/actions/runs/47888696472) passed 189 extended fidelity comparisons. Across six 1,000-item synthetic fixtures, parsing time fell by 47–66% versus pinned v0.1. SXL 0.2 used fewer cl100k_base tokens than JSON and TOON on all six; agent records used 42.8% fewer than JSON and 11.1% fewer than TOON. Native JSON remains faster; gzip narrows size advantages. Historical real configuration fixtures include a counterexample to universal token savings. No LLM accuracy claims are established. See [methodology and results](docs/benchmark-methodology.md).
+[Final 0.2 CI run 26](https://github.com/sxl-lang/sxl/actions/runs/47888696472) passed 189 extended fidelity comparisons. Across six 1,000-item synthetic fixtures, parsing time fell by 47–66% versus pinned v0.1. SXL 0.2 used fewer cl100k_base tokens than JSON and TOON on all six; agent records used 42.8% fewer than JSON and 11.1% fewer than TOON. Native JSON remains faster; gzip narrows size advantages. Historical real configuration fixtures include a counterexample to universal token savings. These serialization benchmarks do not establish LLM accuracy. See [methodology and results](docs/benchmark-methodology.md).
 
 ## Repository layout
 
@@ -80,12 +80,12 @@ Use the [core specification](spec/core.md) and [portable conformance suite](conf
 
 ## LLM evaluation
 
-See the [provider-neutral evaluation pilot](docs/llm-evaluation.md) for reproducible comprehension and generation trials. Model accuracy results are not yet available.
+See the [provider-neutral evaluation pilot](docs/llm-evaluation.md) for reproducible comprehension and generation trials. See also the [multimodel evaluation](docs/multimodel-evaluation-2026-12-09.md) and [context pilot](docs/context-pilot-results-2026-12-09.md) for measured results and limitations.
 
 ## Resource policies
 
-The development SDK supports configurable parser and serializer budgets and a dedicated ResourceLimitError. See [resource limits](docs/resource-limits.md) for defaults, compatibility and security boundaries. These changes are not yet published.
+The 0.4.0 SDK supports configurable parser and serializer budgets and a dedicated ResourceLimitError. See [resource limits](docs/resource-limits.md) for defaults, compatibility and security boundaries. These changes are included in the 0.4.0 release candidate; large documents may require overrides.
 
 ## Canonical encoding
 
-The development branch implements the optional [Canonical Encoding Profile 1](spec/canonical-1.md) via `canonicalize(value, {limits})`. It sorts object keys, expands tables and emits deterministic UTF-8 text without changing ordinary serialization. This API is not yet in the published 0.3.0 package. The candidate SDKs passed 68,988 cross-platform byte comparisons; finite test coverage does not prove universal conformance.
+Version 0.4.0 implements the optional [Canonical Encoding Profile 1](spec/canonical-1.md) via `canonicalize(value, {limits})`. It sorts object keys, expands tables and emits deterministic UTF-8 text without changing ordinary serialization. This API is absent from 0.3.0. Install 0.4.0 after publication. The candidate SDKs passed 68,988 cross-platform byte comparisons; finite test coverage does not prove universal conformance.
