@@ -13,12 +13,13 @@ const npm=(args,cwd=root)=>execFileSync(process.execPath,[npmCli,...args],{cwd,e
 try {
  const [pack]=JSON.parse(npm(["pack","--json","--pack-destination",temp]));
  const paths=pack.files.map(f=>f.path);
- for(const path of ["bin/sxl.mjs","dist/index.js","dist/index.d.ts","LICENSE","README.md","spec/core.md","spec/canonical-1.md","spec/compatibility.md","package.json"])assert.ok(paths.includes(path),path);
- assert.ok(paths.every(p=>["bin/sxl.mjs","dist/index.js","dist/index.d.ts","LICENSE","README.md","spec/core.md","spec/canonical-1.md","spec/compatibility.md","package.json","CHANGELOG.md"].includes(p)),paths.join(","));
+ for(const path of ["bin/sxl.mjs","dist/index.js","dist/index.d.ts","dist/native-scalars.js","dist/native-scalars.d.ts","LICENSE","README.md","spec/core.md","spec/canonical-1.md","spec/compatibility.md","package.json"])assert.ok(paths.includes(path),path);
+ assert.ok(paths.every(p=>["bin/sxl.mjs","dist/index.js","dist/index.d.ts","dist/native-scalars.js","dist/native-scalars.d.ts","LICENSE","README.md","spec/core.md","spec/canonical-1.md","spec/compatibility.md","package.json","CHANGELOG.md"].includes(p)),paths.join(","));
  writeFileSync(join(temp,"package.json"),JSON.stringify({private:true,type:"module"}));
  npm(["install","--offline","--ignore-scripts","--no-audit","--no-fund",join(temp,pack.filename)],temp);
- const source=`import {parse,stringify,fromJSON,toJSON,canonicalize} from ${JSON.stringify(manifest.name)};
+ const source=`import {parse,stringify,fromJSON,toJSON,canonicalize,parseNativeScalar,nativeInline} from ${JSON.stringify(manifest.name)};
  import assert from "node:assert/strict";
+ assert.equal(nativeInline(parseNativeScalar("int","9007199254740993")),"@int(9007199254740993)");
  const v=[{id:1,status:"Ready"}];
  assert.deepEqual(parse(stringify(v)),v);
  assert.equal(canonicalize(parse("{z:1,a:2}")),"{a:2,z:1}");
@@ -26,7 +27,7 @@ try {
  assert.deepEqual(JSON.parse(toJSON(fromJSON(JSON.stringify(v)))),v);`;
  writeFileSync(join(temp,"consumer.mjs"),source);
  execFileSync(process.execPath,[join(temp,"consumer.mjs")],{stdio:"inherit"});
- writeFileSync(join(temp,"consumer.ts"),`import {parse,stringify,canonicalize,type Value} from ${JSON.stringify(manifest.name)}; const v: Value=parse("Ready"); stringify(v); canonicalize(v);`);
+ writeFileSync(join(temp,"consumer.ts"),`import {parse,stringify,canonicalize,parseNativeScalar,type NativeScalar,type Value} from ${JSON.stringify(manifest.name)}; const v: Value=parse("Ready"); stringify(v); canonicalize(v); const exact: NativeScalar=parseNativeScalar("int","9007199254740993");`);
  execFileSync(process.execPath,[resolve(root,"node_modules/typescript/bin/tsc"),"--noEmit","--strict","--target","ES2022","--module","NodeNext",join(temp,"consumer.ts")],{cwd:temp,stdio:"inherit"});
  const installedCli=join(temp,"node_modules",manifest.name,"bin/sxl.mjs");
  assert.equal(execFileSync(process.execPath,[installedCli,"from-json"],{input:'{"id":1}',encoding:"utf8"}),"{id:1}\n");
