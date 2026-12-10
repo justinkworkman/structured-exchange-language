@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {parse,stringify,canonicalize,ResourceLimitError} from "../dist/index.js";
-const profile={profile:"native-types-draft-1"};
+const profile={profile:"sxl-core-0.3-canonical-1"};
 test("typed arrays use exact byte savings and inline ties",()=>{
  const v=parse("[@decimal(12.5),@decimal(18.99),@decimal(24.75)]");
  assert.equal(stringify(v),"@array(decimal)[12.5,18.99,24.75]");
