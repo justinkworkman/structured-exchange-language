@@ -1,0 +1,31 @@
+{
+  "format": "sxl-native-types-draft-fixtures-1",
+  "contract": "native-types-draft-1",
+  "status": "non-normative",
+  "valid": [
+    {"name":"date-leap","sxl":"@date(\"2024-02-29\")","kind":"date","canonical":"@date(\"2024-02-29\")"},
+    {"name":"timestamp-offset","sxl":"@timestamp(\"2026-12-10T09:30:00-05:00\")","kind":"timestamp","canonical":"@timestamp(\"2026-12-10T14:30:00Z\")"},
+    {"name":"timestamp-nanos","sxl":"@timestamp(\"2026-12-10T14:30:00.123400000Z\")","kind":"timestamp","canonical":"@timestamp(\"2026-12-10T14:30:00.1234Z\")"},
+    {"name":"int-large","sxl":"@int(9007199254740993)","kind":"int","canonical":"@int(9007199254740993)"},
+    {"name":"int-negative-zero","sxl":"@int(-0)","kind":"int","canonical":"@int(0)"},
+    {"name":"decimal-normalize","sxl":"@decimal(1.2300)","kind":"decimal","canonical":"@decimal(1.23)"},
+    {"name":"decimal-negative-zero","sxl":"@decimal(-0.000)","kind":"decimal","canonical":"@decimal(0)"},
+    {"name":"typed-array-nullable","sxl":"@array(decimal?)[12.50,null,18.99]","expandedKinds":["decimal","null","decimal"]},
+    {"name":"typed-table","sxl":"@table(id:int,installed:date?,cost:decimal,label)[\n1|2024-01-15|125.50|Server\n2|null|240.75|Switch\n]","rows":2}
+  ],
+  "invalid": [
+    {"name":"date-nonleap","sxl":"@date(\"2023-02-29\")"},
+    {"name":"date-year-zero","sxl":"@date(\"0000-01-01\")"},
+    {"name":"timestamp-leap-second","sxl":"@timestamp(\"2026-12-10T14:30:60Z\")"},
+    {"name":"timestamp-negative-zero-offset","sxl":"@timestamp(\"2026-12-10T14:30:00-00:00\")"},
+    {"name":"timestamp-lower-z","sxl":"@timestamp(\"2026-12-10T14:30:00z\")"},
+    {"name":"int-leading-zero","sxl":"@int(01)"},
+    {"name":"int-exponent","sxl":"@int(1e3)"},
+    {"name":"decimal-exponent","sxl":"@decimal(1e3)"},
+    {"name":"unknown-tag","sxl":"@uuid(\"00000000-0000-0000-0000-000000000000\")"},
+    {"name":"typed-array-nonnullable-null","sxl":"@array(int)[1,null,2]"},
+    {"name":"typed-array-tagged-payload","sxl":"@array(int)[@int(1)]"},
+    {"name":"typed-table-null-nonnullable","sxl":"@table(id:int)[\nnull\n]"},
+    {"name":"typed-table-duplicate-key","sxl":"@table(id:int,id:decimal)[\n1|2\n]"}
+  ]
+}
