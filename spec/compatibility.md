@@ -4,13 +4,13 @@ Status: proposed normative policy, subject to owner approval before merge. This 
 
 ## 1. Identifiers
 
-Core specification versions identify immutable language contracts. The current identifier is the exact string `0.2`. SDK package versions, conformance fixture format versions and canonical profile identifiers are independent. Do not infer language support from a package version or compare version strings as floating-point numbers.
+Core specification versions identify immutable language contracts. The historical identifier is `0.2`; the new Core 0.3 contract uses `0.3`. SDK package versions, conformance fixture format versions and canonical profile identifiers are independent. Do not infer language support from a package version or compare version strings as floating-point numbers.
 
-An implementation MUST declare the exact core versions and optional profiles it supports. Support for one version does not imply support for another. A profile identifier identifies a separately specified contract, including its applicable core version. Profile 1 retains the identifier `sxl-core-0.2-canonical-1`.
+An implementation MUST declare the exact core versions and optional profiles it supports. Support for one version does not imply support for another. A profile identifier identifies a separately specified contract, including its applicable core version. The historical profile retains `sxl-core-0.2-canonical-1`; Core 0.3 defines `sxl-core-0.3-canonical-1`.
 
 ## 2. Documents and external context
 
-Core 0.2 documents contain a single value and no version header. This policy does not reserve object keys, add directives, define an envelope or change the grammar. Existing APIs documented as Core 0.2 continue to interpret unversioned inputs under Core 0.2. Other APIs MUST document their default version or require explicit selection.
+Core 0.2 and 0.3 documents contain a single value and no version header. This policy does not reserve object keys, add directives, define an envelope or change the grammar. Existing APIs documented as Core 0.2 continue to interpret unversioned inputs under Core 0.2. Other APIs MUST document their default version or require explicit selection.
 
 Applications exchanging documents across version boundaries SHOULD explicitly agree on the core version and required profiles through external context. This may be an API contract, configuration, transport metadata or prior negotiation. This policy defines no transport header, media type, negotiation wire format or in-document metadata syntax.
 
@@ -42,4 +42,4 @@ Compatibility claims require tests of existing valid and invalid documents, sema
 
 ## 7. Deferred decisions
 
-Native types, schemas, semantic references, state and intent remain future work. In-document version declarations, media types, negotiation protocols, capability APIs and extension syntax require separate proposals. This policy does not assign a future core version or promise that all future versions will be mutually compatible.
+Core 0.3 defines native types; schemas, semantic references, state and intent remain future work. In-document version declarations, media types, negotiation protocols, capability APIs and extension syntax require separate proposals. This policy does not promise that all future versions will be mutually compatible.
