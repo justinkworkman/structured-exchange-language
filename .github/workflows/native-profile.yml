@@ -1,0 +1,44 @@
+name: Native performance profiling
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'benchmarks/native-profile.mjs'
+      - '.github/workflows/native-profile.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 1534226dee90933154e22e2ab54501a38354e0d8
+          path: baseline
+      - uses: actions/checkout@v4
+        with:
+          ref: f685c6c4e5604f7d70ec38f1b5277a49ff0c6e65
+          path: pass1
+      - uses: actions/checkout@v4
+        with:
+          repository: sxl-lang/sxl-corpus
+          ref: f345917bc0b71a586ab749db5a22132da45f647f
+          path: corpus
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - run: npm ci && npm run build
+        working-directory: baseline
+      - run: npm ci && npm run build
+        working-directory: pass1
+      - run: node --max-old-space-size=4096 benchmarks/native-profile.mjs corpus baseline pass1 .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-performance-profiles
+          path: native-profiles/
