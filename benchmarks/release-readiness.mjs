@@ -19,8 +19,8 @@ for(const domain of domains){
   const value=Array.from({length:n},(_,i)=>records[i%records.length]);
   const wire=old.stringify(value,{limits});assert.equal(current.stringify(value,{limits}),wire);
   assert.deepEqual(old.parse(wire,{limits}),value);assert.deepEqual(current.parse(wire,{limits}),value);
-  for(const operation of ['parse','stringify','canonicalize']){
-   const fns=[old,current].map(s=>operation==='parse'?()=>s.parse(wire,{limits}):()=>s[operation](value,{limits}));
+  for(const operation of ['parse','stringify','canonicalize','stringify-no-structural']){
+   const fns=[old,current].map(s=>operation==='parse'?()=>s.parse(wire,{limits}):()=>operation==='stringify-no-structural'?s.stringify(value,{limits,structural:false}):s[operation](value,{limits}));
    assert.deepEqual(fns[0](),fns[1]());
    for(const fn of fns)for(let i=0;i<3;i++)fn();
    const samples=[[],[]];
