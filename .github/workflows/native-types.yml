@@ -1,0 +1,28 @@
+name: Native type syntax experiment
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'benchmarks/native-types.mjs'
+      - 'docs/proposals/native-types.md'
+      - '.github/workflows/native-types.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node benchmarks/native-types.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-types-report
+          path: native-types-report.json
+          retention-days: 90
