@@ -44,7 +44,7 @@ class Budget {
   node(depth:number):void {if(depth>this.maxDepth)throw new ResourceLimitError("maxDepth");if(++this.nodes>this.maxNodes)throw new ResourceLimitError("maxNodes");}
   remainingNodes(n:number):void {if(n>this.maxNodes-this.nodes)throw new ResourceLimitError("maxNodes");}
   string(s:string):string {if(s.length>this.maxStringLength)throw new ResourceLimitError("maxStringLength");return s;}
-  output(s:string):string {this.bytes+=utf8(s);if(this.bytes>this.maxOutputBytes)throw new ResourceLimitError("maxOutputBytes");return s;}
+  output(s:string):string {this.bytes+=s.length===1&&s.charCodeAt(0)<128?1:utf8(s);if(this.bytes>this.maxOutputBytes)throw new ResourceLimitError("maxOutputBytes");return s;}
 }
 export type Value = ExtendedValue;
 const ident = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -209,15 +209,16 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
     if(depth>128)throw new RangeError("Nesting limit");
     b.node(depth);
     if(typeof x==="string"){b.string(x);write(bare(x)?x:JSON.stringify(x));return;}
-    if(x===null||typeof x==="boolean"){write(JSON.stringify(x));return;}
+    if(x===null){write("null");return;}
+    if(typeof x==="boolean"){write(x?"true":"false");return;}
     if(typeof x==="number"){if(!Number.isFinite(x))throw new TypeError("Nonfinite number");write(Object.is(x,-0)?"-0":String(x));return;}
-    if(isNativeScalar(x)){
+    if(typeof x!=="object")throw new TypeError("Unsupported value");
+    if(!Array.isArray(x)&&isNativeScalar(x)){
       if(!nativeAllowed)throw new TypeError("Native scalar unsupported by canonical profile 1");
       b.check("maxExactNumberDigits",nativeExactDigits(x));
       const payload=nativePayload(x);
       write(typed?payload:"@"+x.kind+"("+(x.kind==="date"||x.kind==="timestamp"?JSON.stringify(payload):payload)+")");return;
     }
-    if(typeof x!=="object")throw new TypeError("Unsupported value");
     if(active.has(x))throw new TypeError("Cycle");
     active.add(x);
     try {
@@ -261,7 +262,7 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
               const r: {[key:string]:Value}=row;
               if(active.has(r))throw new TypeError("Cycle");
               b.node(depth+1);active.add(r);
-              try{keys.forEach((k,j)=>{if(j)write("|");emit(r[k],depth+2,declarations[j]!==undefined);});write("\n");}finally{active.delete(r);}
+              try{for(let j=0;j<keys.length;j++){if(j)write("|");emit(r[keys[j]],depth+2,declarations[j]!==undefined);}write("\n");}finally{active.delete(r);}
             }
             write("]");return;
           }
@@ -271,7 +272,7 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
       if(!record(x))throw new TypeError("Unsupported object");
       const obj: {[key:string]:Value}=x;
       const keys=Object.keys(obj);b.check("maxObjectMembers",keys.length);if(canonical)keys.sort();
-      write("{");keys.forEach((k,i)=>{if(i)write(",");emitKey(k);write(":");emit(obj[k],depth+1);});write("}");
+      write("{");for(let i=0;i<keys.length;i++){if(i)write(",");const k=keys[i];emitKey(k);write(":");emit(obj[k],depth+1);}write("}");
     }finally{active.delete(x);}
   }
   emit(v,0);return chunks.join("");
