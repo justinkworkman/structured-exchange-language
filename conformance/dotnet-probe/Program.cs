@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Sxl;
-using var suite=JsonDocument.Parse(File.ReadAllText(args[0]));
+using var suite=JsonDocument.Parse(File.ReadAllText(args[0]), new JsonDocumentOptions { MaxDepth = 256 });
 using var output=new StreamWriter(args[1]);
 foreach(var c in suite.RootElement.GetProperty("valid").EnumerateArray()){
  var id=c.GetProperty("id").GetString();
