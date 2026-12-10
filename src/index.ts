@@ -277,7 +277,25 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
   }
   emit(v,0);return chunks.join("");
 }
-export function fromJSON(json: string): string { return stringify(JSON.parse(json)); }
+/** JSON import rejects isolated UTF-16 surrogates, including escaped keys. */
+export function fromJSON(json: string): string {
+  const value = JSON.parse(json);
+  // Inspect every lexical string, even members overwritten by JSON.parse.
+  const strings = /"(?:[^"\\]|\\[\s\S])*"/g;
+  for (const match of json.matchAll(strings)) {
+    const decoded: string = JSON.parse(match[0]);
+    for (let i = 0; i < decoded.length; i++) {
+      const c = decoded.charCodeAt(i);
+      if (c >= 0xd800 && c <= 0xdbff) {
+        const next = decoded.charCodeAt(++i);
+        if (!(next >= 0xdc00 && next <= 0xdfff)) throw new SyntaxError("Unpaired Unicode surrogate in JSON string");
+      } else if (c >= 0xdc00 && c <= 0xdfff) {
+        throw new SyntaxError("Unpaired Unicode surrogate in JSON string");
+      }
+    }
+  }
+  return stringify(value);
+}
 export class NativeJSONError extends TypeError {
   constructor(public readonly location:string){super("Native scalar cannot be projected to JSON at "+location);this.name="NativeJSONError";}
 }
