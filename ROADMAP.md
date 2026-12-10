@@ -23,3 +23,7 @@
 - Versioned differential updates, conflict detection and declarative intent with execution constraints.
 
 Expand benchmarks to diverse real data, additional formats, memory and LLM comprehension/generation. Advance features only with evidence. Basic serialization must not require semantic or intent layers.
+
+## Current baseline (December 2026)
+
+Core 0.2 remains unchanged. TypeScript 0.4.0, .NET 0.2.0 and PowerShell 0.2.0 are published. Resource policies, cross-SDK differential tests and Canonical Profile 1 are implemented. Corpus and website synchronization are complete (website deployment owner-verified). Compatibility and versioning policy is the next review milestone (PR 38), followed by native type design, schemas, semantic identity and references, then state and intent. No future grammar or version number is committed by this roadmap.
