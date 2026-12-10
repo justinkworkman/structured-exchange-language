@@ -12,13 +12,13 @@ export class ExactNumberLimitError extends RangeError {
   readonly limit = "maxExactNumberDigits";
   constructor(){super("Resource limit exceeded: maxExactNumberDigits");this.name="ExactNumberLimitError";}
 }
-const native = new WeakSet<object>();
-const exactDigits = new WeakMap<object,number>();
-export function nativeExactDigits(value:NativeScalar):number {if(!isNativeScalar(value))throw new TypeError("Expected native scalar");return exactDigits.get(value)??0;}
+// Presence is the private brand; zero is valid metadata for temporal scalars.
+const native = new WeakMap<object,number>();
+export function nativeExactDigits(value:NativeScalar):number {const digits=native.get(value);if(digits===undefined)throw new TypeError("Expected native scalar");return digits;}
 export function isNativeScalar(value:unknown):value is NativeScalar {
   return typeof value==="object" && value!==null && native.has(value);
 }
-function seal<T extends NativeScalar>(value:T):T {native.add(value);return Object.freeze(value);}
+function seal<T extends NativeScalar>(value:T,digits=0):T {Object.freeze(value);native.set(value,digits);return value;}
 function invalid():never {throw new SyntaxError("Invalid native scalar payload");}
 function days(y:number,m:number):number {
   return m===2 ? (y%4===0&&(y%100!==0||y%400===0)?29:28) : [31,0,31,30,31,30,31,31,30,31,30,31][m-1];
@@ -58,14 +58,13 @@ export function parseNativeScalar(kind:NativeKind,payload:string,maxDigits=defau
   const unsigned=negative?payload.slice(1):payload;
   if(kind==="int"){
     if(unsigned.length>maxDigits)throw new ExactNumberLimitError();
-    const v=seal({kind,value:BigInt(payload)});exactDigits.set(v,unsigned.length);return v;
+    return seal({kind,value:BigInt(payload)},unsigned.length);
   }
   const [whole,fraction=""]=unsigned.split(".");
   if(whole.length+fraction.length>maxDigits)throw new ExactNumberLimitError();
   const trimmed=fraction.replace(/0+$/,"");
   const coefficient=BigInt((negative?"-":"")+whole+trimmed);
-  const v=seal({kind,coefficient,scale:coefficient===0n?0:trimmed.length});
-  exactDigits.set(v,coefficient===0n?1:whole.length+trimmed.length);return v;
+  return seal({kind,coefficient,scale:coefficient===0n?0:trimmed.length},coefficient===0n?1:whole.length+trimmed.length);
 }
 const pad=(n:number,width=2)=>String(n).padStart(width,"0");
 export function nativePayload(value:NativeScalar):string {
