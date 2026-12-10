@@ -1,6 +1,6 @@
 {
   "name": "@sxl-lang/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "build": "tsc",
@@ -43,11 +43,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/justinkworkman/structured-exchange-language.git"
+    "url": "git+https://github.com/sxl-lang/sxl.git"
   },
-  "homepage": "https://github.com/justinkworkman/structured-exchange-language#readme",
+  "homepage": "https://github.com/sxl-lang/sxl#readme",
   "bugs": {
-    "url": "https://github.com/justinkworkman/structured-exchange-language/issues"
+    "url": "https://github.com/sxl-lang/sxl/issues"
   },
   "keywords": [
     "sxl",
