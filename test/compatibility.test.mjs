@@ -28,3 +28,9 @@ test('resource rejection does not trigger alternate parsing',()=>{
  assert.throws(()=>parse('[1,2]',{limits:{maxArrayElements:1}}),ResourceLimitError);
  assert.deepEqual(parse('[1,2]',{limits:{maxArrayElements:2}}),[1,2]);
 });
+
+test('stable profile identifiers and historical canonical equality',()=>{
+ const v=parse('{z:[-0,1],a:Ready}');
+ assert.equal(canonicalize(v,{profile:'sxl-core-0.3-canonical-1'}),canonicalize(v,{profile:'sxl-core-0.2-canonical-1'}));
+ for(const profile of ['native-types-draft-1','unknown'])assert.throws(()=>canonicalize(v,{profile}),TypeError);
+});
