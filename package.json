@@ -32,6 +32,8 @@
   "files": [
     "dist/index.js",
     "dist/index.d.ts",
+    "dist/native-scalars.js",
+    "dist/native-scalars.d.ts",
     "spec/core.md",
     "spec/canonical-1.md",
     "spec/compatibility.md",
