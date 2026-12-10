@@ -141,7 +141,7 @@ function record(v: Value): v is {[key:string]:Value} { return v !== null && type
 export function stringify(v: Value, options: boolean | StringifyOptions = true): string {
   return encode(v,options,false);
 }
-/** Experimental canonical profile; subject to specification approval. */
+/** Canonical Encoding Profile 1 (sxl-core-0.2-canonical-1). */
 export function canonicalize(v: Value, options: ParseOptions = {}): string {
   return encode(v,{limits:options.limits,tables:false},true);
 }
