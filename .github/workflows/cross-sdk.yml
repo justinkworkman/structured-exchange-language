@@ -37,7 +37,7 @@ jobs:
         working-directory: powershell-sdk
         run: |
           ./scripts/Build-Module.ps1
-          ./tests/Smoke.Tests.ps1 -CorpusPath ../differential.json
+          ./tests/Smoke.Tests.ps1 -CorpusPath ../conformance/core-0.2.json
       - shell: pwsh
         run: ./conformance/powershell-probe.ps1 -Corpus differential.json -Output powershell-output.jsonl -Manifest ./powershell-sdk/artifacts/SXL/SXL.psd1
       - run: node conformance/verify-differential.mjs differential.json dotnet-output.jsonl powershell-output.jsonl
