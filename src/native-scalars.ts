@@ -67,8 +67,9 @@ export function parseNativeScalar(kind:NativeKind,payload:string,maxDigits=defau
   return seal({kind,coefficient,scale:coefficient===0n?0:trimmed.length},coefficient===0n?1:whole.length+trimmed.length);
 }
 const pad=(n:number,width=2)=>String(n).padStart(width,"0");
-export function nativePayload(value:NativeScalar):string {
-  if(!isNativeScalar(value))throw new TypeError("Expected native scalar");
+export function nativePayload(value:NativeScalar,maxDigits?:number):string {
+  const digits=nativeExactDigits(value);
+  if(maxDigits!==undefined&&digits>maxDigits)throw new ExactNumberLimitError();
   if(value.kind==="int")return String(value.value);
   if(value.kind==="decimal"){
     const sign=value.coefficient<0n?"-":"";
