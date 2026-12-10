@@ -6,7 +6,11 @@ permissions:
   contents: read
 jobs:
   canonical:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,15 +29,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: sxl-lang/sxl-powershell
-          ref: 0adb400510bc3b270fb6c164fca5bf7ce9733613
+          ref: 26d76c65ad3b1f708f1f6656d7fc185720e99222
           path: powershell-sdk
       - shell: pwsh
         working-directory: powershell-sdk
         run: |
+          $ErrorActionPreference = 'Stop'
           $env:SxlCoreProject = (Resolve-Path ../dotnet-sdk/Sxl.Core/Sxl.Core.csproj).Path
           ./scripts/Build-Module.ps1
           Import-Module ./artifacts/SXL/SXL.psd1 -Force
-          $vectors = Get-Content ../canonical-vectors.json -Raw | ConvertFrom-Json -AsHashtable
-          $output = @($vectors | ForEach-Object { Format-Sxl -InputObject $_.sxl -Canonical })
+          $vectors = Get-Content ../canonical-vectors.json -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+          $output = @($vectors | ForEach-Object { [Convert]::ToHexString([Text.UTF8Encoding]::new($false,$true).GetBytes((Format-Sxl -InputObject $_.sxl -Canonical -ErrorAction Stop))) })
           [IO.File]::WriteAllText((Join-Path (Get-Location) '../canonical-powershell.json'),(ConvertTo-Json -InputObject $output -Compress))
       - run: node conformance/canonical-check.mjs canonical-dotnet.json canonical-powershell.json
