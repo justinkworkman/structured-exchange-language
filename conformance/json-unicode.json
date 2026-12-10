@@ -1,0 +1,59 @@
+{
+  "format": "sxl-json-unicode-1",
+  "valid": [
+    {
+      "id": "ascii",
+      "json": "{\"value\":\"hello\"}"
+    },
+    {
+      "id": "pair",
+      "json": "{\"value\":\"\\uD83D\\uDE00\"}"
+    },
+    {
+      "id": "literal",
+      "json": "{\"😀\":\"漢字é\"}"
+    },
+    {
+      "id": "escaped-backslash",
+      "json": "\"\\\\uD800\""
+    },
+    {
+      "id": "replacement",
+      "json": "\"\\uFFFD\""
+    },
+    {
+      "id": "paired-key",
+      "json": "{\"\\uD800\\uDC00\":true}"
+    }
+  ],
+  "invalid": [
+    {
+      "id": "high",
+      "json": "\"\\uD800\""
+    },
+    {
+      "id": "low",
+      "json": "\"\\uDC00\""
+    },
+    {
+      "id": "key",
+      "json": "{\"\\uD800\":1}"
+    },
+    {
+      "id": "nested",
+      "json": "{\"a\":[{\"b\":\"\\uDFFF\"}]}"
+    },
+    {
+      "id": "reversed",
+      "json": "\"\\uDC00\\uD800\""
+    },
+    {
+      "id": "separated",
+      "json": "\"\\uD800x\\uDC00\""
+    },
+    {
+      "id": "overwritten",
+      "json": "{\"a\":\"\\uD800\",\"a\":\"ok\"}"
+    }
+  ]
+}
