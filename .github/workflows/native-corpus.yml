@@ -3,6 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'src/**'
       - 'benchmarks/native-corpus.mjs'
       - '.github/workflows/native-corpus.yml'
   workflow_dispatch:
