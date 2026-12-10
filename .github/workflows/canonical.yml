@@ -1,0 +1,39 @@
+name: Experimental canonical interoperability
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  canonical:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: npm ci && npm run build && node conformance/canonical-check.mjs generate
+      - uses: actions/checkout@v4
+        with:
+          repository: sxl-lang/sxl-dotnet
+          ref: 55e7ec8e85085f3a34ba6085b4a5fd266e631084
+          path: dotnet-sdk
+      - run: dotnet run --project conformance/canonical-dotnet --configuration Release -- canonical-vectors.json canonical-dotnet.json
+      - uses: actions/checkout@v4
+        with:
+          repository: sxl-lang/sxl-powershell
+          ref: 0adb400510bc3b270fb6c164fca5bf7ce9733613
+          path: powershell-sdk
+      - shell: pwsh
+        working-directory: powershell-sdk
+        run: |
+          $env:SxlCoreProject = (Resolve-Path ../dotnet-sdk/Sxl.Core/Sxl.Core.csproj).Path
+          ./scripts/Build-Module.ps1
+          Import-Module ./artifacts/SXL/SXL.psd1 -Force
+          $vectors = Get-Content ../canonical-vectors.json -Raw | ConvertFrom-Json -AsHashtable
+          $output = @($vectors | ForEach-Object { Format-Sxl -InputObject $_.sxl -Canonical })
+          [IO.File]::WriteAllText((Join-Path (Get-Location) '../canonical-powershell.json'),(ConvertTo-Json -InputObject $output -Compress))
+      - run: node conformance/canonical-check.mjs canonical-dotnet.json canonical-powershell.json
