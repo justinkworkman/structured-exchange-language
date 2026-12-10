@@ -6,7 +6,7 @@
 - Add typed arrays and table columns with strict byte-saving selection; preserve historical table behavior.
 - Add explicit `sxl-core-0.3-canonical-1`; historical canonical profile remains default and unchanged. Remove unpublished draft selector.
 - Add strict SDK native JSON rejection and explicit lossy string projection, exact digit limits and immutable native values.
-- Add versioned portable native fixtures, corpus benchmarks and adversarial tests. Independent SDK verification, CLI native JSON review and release preparation remain pending.
+- Add versioned portable native fixtures, corpus benchmarks and adversarial tests. Independent SDK verification, release preparation remain pending.
 - Package version not yet bumped; no release implied.
 
 
