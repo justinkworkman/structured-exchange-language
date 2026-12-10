@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {performance} from 'node:perf_hooks';
-import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-const require=createRequire(import.meta.url);
-const old=await import(pathToFileURL(require.resolve('@sxl-lang/core',{paths:[resolve('published')]})).href);
+const publishedRoot=resolve('published/node_modules/@sxl-lang/core');
+const manifest=JSON.parse(readFileSync(resolve(publishedRoot,'package.json'),'utf8'));
+assert.equal(manifest.name,'@sxl-lang/core');
+assert.equal(manifest.version,'0.4.0');
+const old=await import(pathToFileURL(resolve(publishedRoot,'dist/index.js')).href);
 const current=await import('../dist/index.js');
 const limits={maxNodes:3000000,maxInputBytes:67108864,maxOutputBytes:67108864};
 const domains=['finance/transactions','finance/invoices','infrastructure/disk-capacity','ecommerce/orders','itsm/changes','itsm/sla-status','infrastructure/server-inventory'];
