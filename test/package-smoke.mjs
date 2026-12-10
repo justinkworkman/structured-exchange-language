@@ -13,8 +13,8 @@ const npm=(args,cwd=root)=>execFileSync(process.execPath,[npmCli,...args],{cwd,e
 try {
  const [pack]=JSON.parse(npm(["pack","--json","--pack-destination",temp]));
  const paths=pack.files.map(f=>f.path);
- for(const path of ["bin/sxl.mjs","dist/index.js","dist/index.d.ts","dist/native-scalars.js","dist/native-scalars.d.ts","LICENSE","README.md","spec/core.md","spec/canonical-1.md","spec/compatibility.md","package.json"])assert.ok(paths.includes(path),path);
- assert.ok(paths.every(p=>["bin/sxl.mjs","dist/index.js","dist/index.d.ts","dist/native-scalars.js","dist/native-scalars.d.ts","LICENSE","README.md","spec/core.md","spec/canonical-1.md","spec/compatibility.md","package.json","CHANGELOG.md"].includes(p)),paths.join(","));
+ for(const path of ["bin/sxl.mjs","dist/index.js","dist/index.d.ts","dist/native-scalars.js","dist/native-scalars.d.ts","LICENSE","README.md","spec/core.md","spec/core-0.3.md","spec/canonical-0.3-1.md","spec/canonical-1.md","spec/compatibility.md","package.json"])assert.ok(paths.includes(path),path);
+ assert.ok(paths.every(p=>["bin/sxl.mjs","dist/index.js","dist/index.d.ts","dist/native-scalars.js","dist/native-scalars.d.ts","LICENSE","README.md","spec/core.md","spec/core-0.3.md","spec/canonical-0.3-1.md","spec/canonical-1.md","spec/compatibility.md","package.json","CHANGELOG.md"].includes(p)),paths.join(","));
  writeFileSync(join(temp,"package.json"),JSON.stringify({private:true,type:"module"}));
  npm(["install","--offline","--ignore-scripts","--no-audit","--no-fund",join(temp,pack.filename)],temp);
  const source=`import {parse,stringify,fromJSON,toJSON,canonicalize,parseNativeScalar,nativeInline} from ${JSON.stringify(manifest.name)};
