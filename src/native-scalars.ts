@@ -56,9 +56,12 @@ export function parseNativeScalar(kind:NativeKind,payload:string,maxDigits=defau
   if(!pattern.test(payload))invalid();
   const negative=payload.startsWith("-");
   const unsigned=negative?payload.slice(1):payload;
+  if(kind==="int"){
+    if(unsigned.length>maxDigits)throw new ExactNumberLimitError();
+    const v=seal({kind,value:BigInt(payload)});exactDigits.set(v,unsigned.length);return v;
+  }
   const [whole,fraction=""]=unsigned.split(".");
   if(whole.length+fraction.length>maxDigits)throw new ExactNumberLimitError();
-  if(kind==="int"){const v=seal({kind,value:BigInt(payload)});exactDigits.set(v,unsigned==="0"?1:unsigned.length);return v;}
   const trimmed=fraction.replace(/0+$/,"");
   const coefficient=BigInt((negative?"-":"")+whole+trimmed);
   const v=seal({kind,coefficient,scale:coefficient===0n?0:trimmed.length});
