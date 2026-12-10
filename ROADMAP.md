@@ -27,3 +27,7 @@ Expand benchmarks to diverse real data, additional formats, memory and LLM compr
 ## Current baseline (December 2026)
 
 Core 0.2 remains unchanged. TypeScript 0.4.0, .NET 0.2.0 and PowerShell 0.2.0 are published. Resource policies, cross-SDK differential tests and Canonical Profile 1 are implemented. Corpus and website synchronization are complete (website deployment owner-verified). Compatibility and versioning policy is the next review milestone (PR 38), followed by native type design, schemas, semantic identity and references, then state and intent. No future grammar or version number is committed by this roadmap.
+
+## Current candidate milestone — PR40
+
+Core 0.3 and its canonical profile are finalized in the candidate branch. TypeScript native values, structural encoding and versioned fixtures are implemented; historical SDKs remain published. Finish PR40 documentation, CLI conversion correction, dependency review and CI before owner-authorized merge. Then implement independent .NET and PowerShell support, verify cross-SDK conformance, and prepare coordinated release. Specification/TypeScript repository separation remains a proposed later milestone.
