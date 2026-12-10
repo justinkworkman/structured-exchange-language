@@ -33,7 +33,7 @@ for(const [domain,map] of Object.entries(mappings)){
    if(n<=1000)for(const [k,e] of Object.entries(encs))row[k]=e.encode(wire).length;
    results.push(row);console.log(JSON.stringify(row));
   }
-  assert.equal(canonicalize(decodeSxl(variants[2][1]),{profile:'native-types-draft-1',limits}),canonicalize(decodeSxl(variants[3][1]),{profile:'native-types-draft-1',limits}));
+  assert.equal(canonicalize(decodeSxl(variants[2][1]),{profile:'sxl-core-0.3-canonical-1',limits}),canonicalize(decodeSxl(variants[3][1]),{profile:'sxl-core-0.3-canonical-1',limits}));
  }
 }
 writeFileSync('native-corpus-report.json',JSON.stringify({corpusRevision:'f345917bc0b71a586ab749db5a22132da45f647f',node:process.version,platform:process.platform,limits,mappings,method:'Repeated unchanged corpus records; explicit integer and timestamp promotion; raised benchmark-only node and byte budgets; median of five after three warmups; JSON baseline does not preserve native identity',results},null,2)+'\n');
