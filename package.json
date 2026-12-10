@@ -35,6 +35,8 @@
     "dist/native-scalars.js",
     "dist/native-scalars.d.ts",
     "spec/core.md",
+    "spec/core-0.3.md",
+    "spec/canonical-0.3-1.md",
     "spec/canonical-1.md",
     "spec/compatibility.md",
     "CHANGELOG.md",
