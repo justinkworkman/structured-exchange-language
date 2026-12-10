@@ -1,4 +1,4 @@
-import { isNativeScalar, parseNativeScalar, nativePayload, nativeExactDigits, defaultExactNumberDigits, type NativeKind, type ExtendedValue } from "./native-scalars.js";
+import { isNativeScalar, parseNativeScalar, nativePayload, ExactNumberLimitError, defaultExactNumberDigits, type NativeKind, type ExtendedValue } from "./native-scalars.js";
 export * from "./native-scalars.js";
 export const defaultLimits = Object.freeze({maxInputBytes:16777216,maxOutputBytes:16777216,maxDepth:128,maxNodes:1000000,maxStringLength:1048576,maxArrayElements:100000,maxObjectMembers:10000,maxTableRows:100000,maxTableColumns:1024,maxExactNumberDigits:defaultExactNumberDigits});
 export type ResourceLimits = { [K in keyof typeof defaultLimits]?: number };
@@ -187,7 +187,8 @@ export function canonicalize(v: Value, options: CanonicalOptions = {}): string {
 function encode(v: Value, options: boolean | StringifyOptions, canonical: boolean, nativeAllowed=!canonical): string {
   const tables=typeof options==="boolean"?options:options.tables??true;
   const structural=!canonical&&(typeof options==="boolean"?options:options.structural??true);
-  const b=new Budget(policy(typeof options==="boolean"?undefined:options.limits));
+  const limits=policy(typeof options==="boolean"?undefined:options.limits);
+  const b=new Budget(limits);
   const active=new Set<object>();
   const chunks:string[]=[];
   const write=(s:string)=>{chunks.push(b.output(s));};
@@ -215,8 +216,8 @@ function encode(v: Value, options: boolean | StringifyOptions, canonical: boolea
     if(typeof x!=="object")throw new TypeError("Unsupported value");
     if(!Array.isArray(x)&&isNativeScalar(x)){
       if(!nativeAllowed)throw new TypeError("Native scalar unsupported by canonical profile 1");
-      b.check("maxExactNumberDigits",nativeExactDigits(x));
-      const payload=nativePayload(x);
+      let payload:string;
+      try{payload=nativePayload(x,limits.maxExactNumberDigits);}catch(e){if(e instanceof ExactNumberLimitError)throw new ResourceLimitError("maxExactNumberDigits");throw e;}
       write(typed?payload:"@"+x.kind+"("+(x.kind==="date"||x.kind==="timestamp"?JSON.stringify(payload):payload)+")");return;
     }
     if(active.has(x))throw new TypeError("Cycle");
