@@ -1,0 +1,17 @@
+name: Build pinned research SDK
+description: Build the independent TypeScript SDK for central research
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: sxl-lang/sxl-typescript
+        ref: 9d9ffb9158f37a75793d0b58e81ef356cbae946d
+        path: .research-sdk
+        persist-credentials: false
+    - shell: bash
+      working-directory: .research-sdk
+      run: npm ci && npm run build
+    - shell: bash
+      run: |
+        node --input-type=module -e 'import fs from "node:fs"; fs.rmSync("dist",{recursive:true,force:true}); fs.cpSync(".research-sdk/dist","dist",{recursive:true});'
