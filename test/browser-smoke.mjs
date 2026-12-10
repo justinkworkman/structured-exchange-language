@@ -4,10 +4,13 @@ import {readFile} from "node:fs/promises";
 import {resolve} from "node:path";
 const root=resolve(process.argv[2]||".");
 const html=await readFile(new URL("./browser.html",import.meta.url));
-const js=await readFile(resolve(root,"dist/index.js"));
+const modules=new Map();
+for(const name of ["index.js","native-scalars.js"]){
+ modules.set("/dist/"+name,await readFile(resolve(root,"dist",name)));
+}
 const server=createServer((req,res)=>{
  if(req.url==="/"){res.setHeader("Content-Type","text/html; charset=utf-8");res.end(html)}
- else if(req.url==="/dist/index.js"){res.setHeader("Content-Type","text/javascript; charset=utf-8");res.end(js)}
+ else if(modules.has(req.url)){res.setHeader("Content-Type","text/javascript; charset=utf-8");res.end(modules.get(req.url))}
  else {res.statusCode=404;res.end()}
 });
 await new Promise((ok,fail)=>{server.once("error",fail);server.listen(0,"127.0.0.1",ok)});

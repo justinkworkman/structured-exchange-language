@@ -48,3 +48,17 @@ test("CLI files are not overwritten",()=>{
     assert.equal(cli(["validate","--","-data"],"",dir).status,0);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+test("CLI native JSON conversion is strict unless explicitly projected",()=>{
+ const cases=[['@date("2024-02-29")',"2024-02-29"],['@timestamp("2024-01-01T00:00:00.123400000+01:00")',"2023-12-31T23:00:00.1234Z"],["@int(9007199254740993)","9007199254740993"],["@decimal(-0.0100)","-0.01"]];
+ for(const [wire,payload] of cases){
+  const rejected=cli(["to-json"],wire);assert.equal(rejected.status,1);assert.equal(rejected.stdout,"");assert.match(rejected.stderr,/Native scalar cannot be projected/);
+  const projected=cli(["to-json","--native-as-string"],wire);assert.equal(projected.status,0,projected.stderr);assert.equal(projected.stdout,JSON.stringify(payload)+"\n");
+ }
+ const nested='{"a/b~c":@array(int?)[1,null,2]}';
+ const rejected=cli(["to-json","--pretty"],nested);assert.equal(rejected.status,1);assert.equal(rejected.stdout,"");assert.ok(rejected.stderr.includes("/a~1b~0c/0"));
+ const projected=cli(["to-json","--native-as-string","--pretty"],nested);assert.equal(projected.status,0,projected.stderr);assert.equal(projected.stdout,JSON.stringify({"a/b~c":["1",null,"2"]},null,2)+"\n");
+ const table=cli(["to-json","--native-as-string"],"@table(id:int,label)[1|Ready]");assert.equal(table.status,0,table.stderr);assert.deepEqual(JSON.parse(table.stdout),[{id:"1",label:"Ready"}]);
+ assert.equal(cli(["validate","--native-as-string"],"true").status,2);
+ assert.equal(cli(["from-json"],JSON.stringify("@int(1)")).stdout,JSON.stringify("@int(1)")+"\n");
+});
