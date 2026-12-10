@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npm run build
+      - uses: ./.github/actions/build-research-sdk
       - run: node --test test/context-pilot.test.mjs
       - name: Restore checkpoint
         if: github.event_name == 'workflow_dispatch' && inputs.execute && inputs.resume_run != '' && github.ref == 'refs/heads/main'

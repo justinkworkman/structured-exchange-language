@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npm run build
+      - uses: ./.github/actions/build-research-sdk
       - run: node --test test/large-context.test.mjs
       - run: node benchmarks/large-context.mjs export large-context.json
       - uses: actions/upload-artifact@v4

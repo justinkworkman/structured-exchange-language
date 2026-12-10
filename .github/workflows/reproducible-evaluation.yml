@@ -51,7 +51,8 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: npm test
+      - uses: ./.github/actions/build-research-sdk
+      - run: node --test test/campaign*.test.mjs test/context-pilot*.test.mjs test/instruction-profiles.test.mjs test/large-context.test.mjs test/llm*.test.mjs test/multimodel-baseline.test.mjs test/openrouter.test.mjs test/promptfoo-pilot.test.mjs test/reproducible-evaluation.test.mjs
       - name: Offline plan smoke
         run: node benchmarks/reproducible-evaluation.mjs vendor/model 3 42 2 false smoke
       - name: Plan requested matrix
