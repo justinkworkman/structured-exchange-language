@@ -1,3 +1,5 @@
+import { isNativeScalar } from "./native-scalars.js";
+export * from "./native-scalars.js";
 export const defaultLimits = Object.freeze({maxInputBytes:16777216,maxOutputBytes:16777216,maxDepth:128,maxNodes:1000000,maxStringLength:1048576,maxArrayElements:100000,maxObjectMembers:10000,maxTableRows:100000,maxTableColumns:1024});
 export type ResourceLimits = { [K in keyof typeof defaultLimits]?: number };
 export interface ParseOptions { limits?: ResourceLimits }
@@ -137,7 +139,7 @@ class Parser {
 }
 export function parse(s: string, options: ParseOptions = {}): Value { const limits=policy(options.limits); const b=new Budget(limits); b.check("maxInputBytes",s.length); if(s.length>Math.floor(limits.maxInputBytes/3))b.check("maxInputBytes",utf8(s)); return new Parser(s,b).parse(); }
 const key = (k: string) => ident.test(k) ? k : JSON.stringify(k);
-function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
+function record(v: Value): v is {[key:string]:Value} { return v !== null && typeof v === "object" && !isNativeScalar(v) && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
 export function stringify(v: Value, options: boolean | StringifyOptions = true): string {
   return encode(v,options,false);
 }
