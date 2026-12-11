@@ -8,9 +8,9 @@ export const datasets = Object.fromEntries([1,10,100,1000].flatMap(n=>[
  [`text-${n}`,Array.from({length:n},(_,id)=>({id,body:"The quick brown fox jumps over the lazy dog. ".repeat(8)+id}))]
 ]));
 
-// Actual repository configuration, not synthetic data. Versioned by checkout commit.
+// Actual repository configuration, not synthetic data. The retired SDK tsconfig is preserved as a historical fixture.
 for (const file of ["package.json","package-lock.json","tsconfig.json"]) {
- datasets["real-"+file]=JSON.parse(readFileSync(new URL("../"+file,import.meta.url),"utf8"));
+ datasets["real-"+file]=JSON.parse(readFileSync(new URL(file === "tsconfig.json" ? "./fixtures/tsconfig.json" : "../"+file,import.meta.url),"utf8"));
 }
 
 // Synthetic identifier-rich agent exchange workload; not production traffic.
