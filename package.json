@@ -1,14 +1,11 @@
 {
-  "name": "@sxl-lang/core",
+  "name": "@sxl-lang/research",
   "version": "0.4.0",
   "type": "module",
   "scripts": {
-    "build": "tsc",
-    "test": "npm run build && node --test test/*.test.mjs",
-    "benchmark": "npm run build && node benchmarks/size.mjs",
-    "benchmark:extended": "npm run build && node benchmarks/compare.mjs --extended",
-    "prepack": "npm run build",
-    "test:package": "node test/package-smoke.mjs"
+    "test": "node --test test/*.test.mjs",
+    "benchmark": "node benchmarks/size.mjs",
+    "benchmark:extended": "node benchmarks/compare.mjs --extended"
   },
   "devDependencies": {
     "@toon-format/toon": "2.3.1",
@@ -19,30 +16,8 @@
     "cbor-x": "1.6.0",
     "@iarna/toml": "2.2.5"
   },
-  "description": "SXL Structured Exchange Language reference parser and serializer",
+  "description": "SXL specification and research workspace",
   "license": "Apache-2.0",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist/index.js",
-    "dist/index.d.ts",
-    "dist/native-scalars.js",
-    "dist/native-scalars.d.ts",
-    "spec/core.md",
-    "spec/core-0.3.md",
-    "spec/canonical-0.3-1.md",
-    "spec/canonical-1.md",
-    "spec/compatibility.md",
-    "CHANGELOG.md",
-    "LICENSE",
-    "bin/sxl.mjs"
-  ],
   "engines": {
     "node": ">=22"
   },
@@ -61,10 +36,5 @@
     "ai",
     "llm"
   ],
-  "publishConfig": {
-    "access": "public"
-  },
-  "bin": {
-    "sxl": "bin/sxl.mjs"
-  }
+  "private": true
 }
