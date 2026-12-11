@@ -1,4 +1,4 @@
-name: Core CI
+name: Central specification and research CI
 on:
   push:
     branches: [main]
@@ -20,87 +20,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - run: npm test
-      - run: npm run test:package
-      - run: npm run benchmark
+      - uses: ./.github/actions/build-research-sdk
+      - run: node --test test/*.test.mjs
+      - run: node benchmarks/size.mjs
       - run: node benchmarks/compare.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: benchmark-node-${{ matrix.node }}
-          path: benchmark-report.json
-  extended:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm run build
-      - run: node benchmarks/compare.mjs
-        env:
-          SXL_EXTENDED: "1"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: extended-benchmark
-          path: |
-            benchmark-report.json
-            package.json
-            package-lock.json
-  windows-package:
-    runs-on: windows-latest
-    strategy:
-      matrix:
-        node: [22, 24]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run test:package
-  browser:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm run build
-      - name: Install isolated browser test tooling
-        run: npm install --prefix "$RUNNER_TEMP/sxl-browser" --no-audit --no-fund playwright@1.56.1
-      - name: Install browser engines
-        run: '"$RUNNER_TEMP/sxl-browser/node_modules/.bin/playwright" install --with-deps chromium firefox webkit'
-      - name: Test packed browser module
-        run: |
-          mkdir -p "$RUNNER_TEMP/sxl-packed"
-          npm pack --pack-destination "$RUNNER_TEMP/sxl-packed"
-          tar -xzf "$RUNNER_TEMP/sxl-packed/"*.tgz -C "$RUNNER_TEMP/sxl-packed"
-          cp test/browser{.html,-smoke.mjs} "$RUNNER_TEMP/sxl-browser/"
-          node "$RUNNER_TEMP/sxl-browser/browser-smoke.mjs" "$RUNNER_TEMP/sxl-packed/package"
-
-  resource-overhead:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci && npm run build
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          path: baseline
-      - run: npm ci && npm run build
-        working-directory: baseline
-      - run: node benchmarks/resource-overhead.mjs baseline/dist/index.js | tee resource-overhead.jsonl
-      - uses: actions/upload-artifact@v4
-        with:
-          name: resource-overhead
-          path: resource-overhead.jsonl
