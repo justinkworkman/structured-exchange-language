@@ -1,6 +1,6 @@
 # SXL Core 0.3 Canonical Encoding Profile 1
 
-Status: finalized profile text for PR40; independent interoperability verification pending.
+Status: finalized in PR40; independent TypeScript/.NET interoperability and PowerShell adapter verification completed for the released SDKs. See [release evidence](../docs/releasing.md).
 
 Identifier: `sxl-core-0.3-canonical-1`. This optional profile applies to [Core 0.3](core-0.3.md). It does not alter the historical [Core 0.2 profile](canonical-1.md).
 
