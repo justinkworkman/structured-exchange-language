@@ -19,7 +19,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - uses: ./.github/actions/build-research-sdk
       - run: node benchmarks/native-types.mjs
       - uses: actions/upload-artifact@v4
         with:

@@ -17,7 +17,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - run: npm ci && npm run build
+      - run: npm ci
+      - uses: ./.github/actions/build-research-sdk
       - run: node conformance/generate-differential.mjs differential.json
       - uses: actions/checkout@v4
         with:

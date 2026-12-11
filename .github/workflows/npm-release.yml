@@ -1,99 +1,12 @@
-name: Publish npm package
+name: Retired central npm publication
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: Exact package version to publish
-        required: true
-        type: string
 permissions:
   contents: read
-concurrency:
-  group: npm-release
-  cancel-in-progress: false
 jobs:
-  publish:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: npm-release
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Install OIDC-capable npm
-        run: npm install --global npm@11.6.2
-      - run: npm --version
-      - name: Verify release identity
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json")); if(p.name!=="@sxl-lang/core" || p.private || !/^\d+\.\d+\.\d+$/.test(p.version) || p.version!==process.env.RELEASE_VERSION) process.exit(1)'
-      - run: npm ci
-      - run: npm test
-      - run: npm run test:package
-      - run: npm run benchmark:extended
-      - name: Pack release artifact
-        run: npm pack --json > "$RUNNER_TEMP/sxl-pack.json"
-      - name: Check version is not already published
-        run: |
-          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json")); const r=await fetch("https://registry.npmjs.org/"+encodeURIComponent(p.name)); if(!r.ok) throw Error("Registry lookup failed: "+r.status); const m=await r.json(); if(!m.versions || Object.hasOwn(m.versions,p.version)) throw Error("Version already published or invalid registry response");'
-      - name: Publish using trusted publishing
-        run: npm publish "$(node -p 'require(process.env.RUNNER_TEMP+"/sxl-pack.json")[0].filename')" --registry=https://registry.npmjs.org --access public --provenance
-      - name: Record published integrity
-        id: pack
-        run: echo "integrity=$(node -p 'require(process.env.RUNNER_TEMP+"/sxl-pack.json")[0].integrity')" >> "$GITHUB_OUTPUT"
-    outputs:
-      integrity: ${{ steps.pack.outputs.integrity }}
-  verify-public:
-    needs: publish
+  retired:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Verify registry integrity and clean installation
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-          EXPECTED_INTEGRITY: ${{ needs.publish.outputs.integrity }}
-        run: |
-          set -eu
-          for attempt in {1..12}; do
-            actual=$(npm view "@sxl-lang/core@$RELEASE_VERSION" dist.integrity --registry=https://registry.npmjs.org || true)
-            if [ "$actual" = "$EXPECTED_INTEGRITY" ] && [ -n "$actual" ]; then break; fi
-            sleep 10
-          done
-          test -n "$EXPECTED_INTEGRITY"
-          test "$actual" = "$EXPECTED_INTEGRITY"
-          cd "$(mktemp -d)"
-          npm init -y
-          npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org "@sxl-lang/core@$RELEASE_VERSION"
-          test "$(./node_modules/.bin/sxl --version)" = "$RELEASE_VERSION"
-          test "$(echo '{"id":1}' | ./node_modules/.bin/sxl from-json)" = '{id:1}'
-          node --input-type=module -e 'import {parse,stringify,canonicalize,ResourceLimitError} from "@sxl-lang/core"; if(stringify(parse("{id:1}"))!=="{id:1}" || canonicalize(parse("{z:1,a:2}"))!=="{a:2,z:1}") process.exit(1); try { parse("[1,2]",{limits:{maxArrayElements:1}}); process.exit(1) } catch(e) { if(!(e instanceof ResourceLimitError)) throw e }'
-  github-release:
-    needs: verify-public
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Create release at published commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          set -eu
-          tag="v$RELEASE_VERSION"
-          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
-            git fetch origin "refs/tags/$tag"
-            test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$GITHUB_SHA"
-          fi
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release already exists at verified tag"
-          else
-            gh release create "$tag" --target "$GITHUB_SHA" --title "SXL $tag" --generate-notes
-          fi
+      - run: |
+          echo "Publication moved to sxl-lang/sxl-typescript."
+          exit 1
