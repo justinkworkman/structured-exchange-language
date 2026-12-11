@@ -17,5 +17,5 @@ jobs:
       - uses: ./.github/actions/build-research-sdk
       - name: Verify research without central implementation source
         run: |
-          mv src "$RUNNER_TEMP/central-src"
+          test ! -d src
           node --test test/campaign*.test.mjs test/context-pilot*.test.mjs test/instruction-profiles.test.mjs test/large-context.test.mjs test/llm*.test.mjs test/multimodel-baseline.test.mjs test/openrouter.test.mjs test/promptfoo-pilot.test.mjs test/reproducible-evaluation.test.mjs
