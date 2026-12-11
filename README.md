@@ -13,7 +13,7 @@ This repository owns the open specification, portable conformance fixtures, lang
 
 ## Implementations
 
-- [TypeScript / JavaScript](https://github.com/sxl-lang/sxl-typescript) — [npm @sxl-lang/core 0.5.0](https://www.npmjs.com/package/@sxl-lang/core/v/0.5.0) — Core 0.3
+- [TypeScript / JavaScript](https://github.com/sxl-lang/sxl-typescript) — [npm @sxl-lang/core 0.5.1](https://www.npmjs.com/package/@sxl-lang/core/v/0.5.1) — Core 0.3
 - [.NET](https://github.com/sxl-lang/sxl-dotnet) — Sxl.Core 0.3.0
 - [PowerShell](https://github.com/sxl-lang/sxl-powershell) — SXL 0.3.0
 
