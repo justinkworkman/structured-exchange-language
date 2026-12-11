@@ -1,6 +1,6 @@
 # Design decisions
 
-- **JSON-compatible core first:** minimize interoperability friction; extended native types are deferred.
+- **JSON-compatible core first:** minimize interoperability friction; extended native types were deferred in the historical Core 0.2 baseline. Superseded for Core 0.3 by the approved native-type design and implementation (PR39–41): date, timestamp, exact integer and decimal, with explicit typed arrays/columns. Historical semantics remain unchanged.
 - **Explicit table shorthand:** reduce repeated keys while retaining deterministic expansion into records.
 - **Evidence over syntax preference:** compare minified JSON, YAML and TOON with raw and compressed bytes, real tokenizers, timings and fidelity.
 - **Locked benchmark dependencies:** use npm ci in CI and retain reports; record environment and fixture revision.

@@ -1,6 +1,6 @@
 # SXL Core 0.3
 
-Status: finalized specification text for PR40; release and independent SDK verification pending. Core 0.2 remains immutable. MUST and MUST NOT express requirements. This document defines a data language, not execution or authorization.
+Status: finalized in PR40, with JSON import policy aligned in PR41; released SDKs and verification evidence are listed in [release ownership and evidence](../docs/releasing.md). Core 0.2 remains immutable. MUST and MUST NOT express requirements. This document defines a data language, not execution or authorization.
 
 ## Grammar
 ```ebnf

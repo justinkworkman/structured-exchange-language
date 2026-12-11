@@ -1,6 +1,6 @@
 # SDK release policy
 
-The central sxl-lang/sxl repository owns the normative specification and portable conformance corpus. SDK repositories own implementation code, packaging and ecosystem-specific tests. The TypeScript implementation currently remains in the central repository.
+The central sxl-lang/sxl repository owns the normative specification and portable conformance corpus. SDK repositories own implementation code, packaging and ecosystem-specific tests. The TypeScript implementation is maintained in sxl-lang/sxl-typescript.
 
 ## Compatibility
 
@@ -21,6 +21,6 @@ The central sxl-lang/sxl repository owns the normative specification and portabl
 
 ## Current implementations
 
-TypeScript: @sxl-lang/core 0.4.0, central repository. .NET: Sxl.Core 0.2.0, sxl-lang/sxl-dotnet, core 0.2. PowerShell: SXL 0.2.0, sxl-lang/sxl-powershell, adapter over .NET, core 0.2. The .NET release uses GitHub Actions and NuGet trusted publishing. These requirements are the target policy; existing pipelines may require follow-up work to meet every requirement.
+TypeScript: @sxl-lang/core 0.5.0, sxl-lang/sxl-typescript, Core 0.3. .NET: Sxl.Core 0.3.0, sxl-lang/sxl-dotnet, Core 0.3. PowerShell: SXL 0.3.0, sxl-lang/sxl-powershell, adapter over .NET, Core 0.3. The .NET release uses GitHub Actions and NuGet trusted publishing. These requirements are the target policy; existing pipelines may require follow-up work to meet every requirement.
 
 See [language compatibility policy](../spec/compatibility.md). SDKs must distinguish supported core versions, optional profiles and resource policies in their documentation.

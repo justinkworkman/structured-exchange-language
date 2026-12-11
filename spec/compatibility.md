@@ -1,6 +1,6 @@
 # SXL compatibility and versioning
 
-Status: proposed normative policy, subject to owner approval before merge. This policy introduces no new document syntax.
+Status: merged normative policy (PR38); Core 0.3 alignment in subsequent merged changes. This policy introduces no new document syntax.
 
 ## 1. Identifiers
 
