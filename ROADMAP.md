@@ -37,3 +37,7 @@ Core 0.3 and its canonical profile are finalized in the candidate branch. TypeSc
 Core 0.3 and its explicit canonical profile are released in TypeScript 0.5.0, .NET 0.3.0 and PowerShell 0.3.0. Core 0.2 remains immutable. SDK separation and ecosystem synchronization are complete; see [release evidence](docs/releasing.md). Historical training exports remain Core 0.2.
 
 Next proposed work: [schema and validation #44](https://github.com/sxl-lang/sxl/issues/44), [integration pilot #46](https://github.com/sxl-lang/sxl/issues/46), [performance #47](https://github.com/sxl-lang/sxl/issues/47), [semantic identity #48](https://github.com/sxl-lang/sxl/issues/48), and [state and intent #49](https://github.com/sxl-lang/sxl/issues/49). These are design/research tasks, not approved language contracts.
+
+### 2026-12-11 — TypeScript patch release
+
+TypeScript 0.5.1 is published and verified, correcting CLI JSON Unicode import without changing Core 0.3. .NET and PowerShell remain 0.3.0. Ecosystem adoption is tracked in [#56](https://github.com/sxl-lang/sxl/issues/56); historical research and dataset provenance remain unchanged.
