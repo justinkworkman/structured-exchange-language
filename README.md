@@ -13,9 +13,11 @@ This repository owns the open specification, portable conformance fixtures, lang
 
 ## Implementations
 
-- [TypeScript / JavaScript](https://github.com/sxl-lang/sxl-typescript) — npm @sxl-lang/core (published 0.4.0 implements Core 0.2)
+- [TypeScript / JavaScript](https://github.com/sxl-lang/sxl-typescript) — [npm @sxl-lang/core 0.5.0](https://www.npmjs.com/package/@sxl-lang/core/v/0.5.0) — Core 0.3
 - [.NET](https://github.com/sxl-lang/sxl-dotnet) — Sxl.Core 0.3.0
 - [PowerShell](https://github.com/sxl-lang/sxl-powershell) — SXL 0.3.0
+
+All three published SDKs support Core 0.3; PowerShell is an adapter over .NET. Native date, timestamp, exact integer and decimal values are supported. Schemas, references and intent are future work. See [release evidence](docs/releasing.md).
 
 ## Research
 
