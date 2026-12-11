@@ -32,7 +32,8 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci && npm run build
+      - run: npm ci
+      - uses: ./.github/actions/build-research-sdk
       - run: npm ci && npm run build
         working-directory: baseline
       - run: npm ci && npm run build
