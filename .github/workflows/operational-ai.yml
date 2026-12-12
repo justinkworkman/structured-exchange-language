@@ -1,0 +1,47 @@
+name: Operational AI Evaluation
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Exact OpenRouter free model ID
+        required: true
+        default: nvidia/nemotron-3-ultra-550b-a55b:free
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: operational-ai-evaluation
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/build-research-sdk
+      - run: node --test test/operational.test.mjs
+      - run: node benchmarks/operational/prompts.mjs > suite.json
+      - name: Execute free inference
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ inputs.model }}
+        run: node benchmarks/operational/openrouter.mjs suite.json responses.json
+      - name: Score completed or partial run
+        if: ${{ always() && hashFiles('responses.json') != '' }}
+        run: node benchmarks/operational/score.mjs suite.json responses.json > report.json
+      - name: Retain evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: operational-ai-results
+          path: |
+            suite.json
+            responses.json
+            report.json
+          if-no-files-found: warn
+          retention-days: 90
