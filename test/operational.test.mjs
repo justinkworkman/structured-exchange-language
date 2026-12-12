@@ -20,3 +20,18 @@ test("investigation agrees with independent nested join",()=>{
  }
  assert.deepEqual(investigate(d,"missing"),{services:[],incidents:[]});
 });
+
+import {columnEncode,columnDecode} from "../benchmarks/operational/column-json.mjs";
+test("column JSON preserves uniform, sparse, empty and nested collections",()=>{
+ const data={uniform:[{a:1,b:null},{a:2,b:{nested:[true,"x"]}}],sparse:[{a:1},{b:2,a:3}],empty:[],ordered:[{a:1,b:2},{b:3,a:4}]};
+ assert.deepEqual(columnDecode(columnEncode(data)),data);
+ assert.deepEqual(columnDecode(columnEncode(generate(42,10))),generate(42,10));
+});
+test("incident reference matches independent selection",()=>{
+ const d=generate();
+ for(const s of d.servers){
+  const expected=[];
+  for(const i of d.incidents)if(i.serverId===s.id&&["open","pending"].includes(i.status))expected.push(i.id);
+  assert.deepEqual(investigate(d,s.id).incidents,expected.sort());
+ }
+});
