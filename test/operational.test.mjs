@@ -35,3 +35,9 @@ test("incident reference matches independent selection",()=>{
   assert.deepEqual(investigate(d,s.id).incidents,expected.sort());
  }
 });
+
+import {retrieveInvestigation} from "../benchmarks/operational/retrieval.mjs";
+test("retrieval preserves investigation evidence for every development server",()=>{
+ const d=generate(42,1);
+ for(const s of d.servers)assert.deepEqual(investigate(retrieveInvestigation(d,s.id),s.id),investigate(d,s.id));
+});
