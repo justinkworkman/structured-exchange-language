@@ -41,3 +41,17 @@ test("retrieval preserves investigation evidence for every development server",(
  const d=generate(42,1);
  for(const s of d.servers)assert.deepEqual(investigate(retrieveInvestigation(d,s.id),s.id),investigate(d,s.id));
 });
+
+import {scoreRun} from "../benchmarks/operational/score.mjs";
+import {createHash as hashOperational} from "node:crypto";
+test("operational scorer distinguishes exact, wrong, missing and transport failures",()=>{
+ const rows=[{seed:42,serverId:"srv0",format:"json",expected:{services:["svc0"],incidents:[]}}];
+ const suite={rows,suiteHash:hashOperational("sha256").update(JSON.stringify(rows)).digest("hex")};
+ const base={suiteHash:suite.suiteHash,model:"test",repeats:1};
+ const response={id:"42/srv0/json",repeat:0,status:"completed",output:JSON.stringify(rows[0].expected),totalTokens:100};
+ assert.equal(scoreRun(suite,{...base,responses:[response]}).summary[0].tokensPerCorrect,100);
+ assert.equal(scoreRun(suite,{...base,responses:[{...response,output:"{}"}]}).summary[0].correct,0);
+ assert.equal(scoreRun(suite,{...base,responses:[]}).summary[0].complete,false);
+ assert.equal(scoreRun(suite,{...base,responses:[{...response,status:"transport-error"}]}).summary[0].tokensPerCorrect,null);
+ assert.throws(()=>scoreRun(suite,{...base,responses:[response,response]}));
+});
