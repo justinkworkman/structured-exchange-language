@@ -24,3 +24,13 @@ jobs:
       - run: node --test test/*.test.mjs
       - run: node benchmarks/size.mjs
       - run: node benchmarks/compare.mjs
+      - name: Operational pilot offline comparison
+        run: node benchmarks/operational/run.mjs > operational-results.json
+      - name: Retain operational benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: operational-results-node-${{ matrix.node }}
+          path: operational-results.json
+          if-no-files-found: warn
+          retention-days: 90
