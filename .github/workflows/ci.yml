@@ -21,6 +21,7 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: ./.github/actions/build-research-sdk
+      - run: node --check benchmarks/operational/openrouter.mjs
       - run: node --test test/*.test.mjs
       - run: node benchmarks/size.mjs
       - run: node benchmarks/compare.mjs
